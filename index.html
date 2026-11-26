@@ -150,6 +150,7 @@ textarea { font: inherit; font-family: var(--f-mono); font-size: 0.9rem; color: 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.u { text-transform: none; letter-spacing: 0; }
 .msg.warn { background: var(--warn-soft); color: var(--warn); }
 .example { font-size: 0.82rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .seg button, .tabs a { transition: background-color .15s, color .15s, border-color .15s; } }
@@ -1027,11 +1028,11 @@ IL6</textarea>
       </div>
       <div class="work">${auto ? `Lowest sample ${esc(low.name)}: ${fmt(low.conc)} ng/µL × ${fmt(vMax)} µL = ${fmt(low.conc * vMax)} ng` : `You set ${fmt(num("r-ng"))} ng per tube`}${capped ? `. Capped at this kit's limit of ${fmt(k.maxNg)} ng.` : auto && ng !== low.conc * vMax ? `, rounded down to ${fmt(ng)} ng.` : "."}</div>
       <ol class="steps">${steps.map(s => `<li>${s}</li>`).join("")}</ol>
-      ${pre.length ? mixRows(pre, "gDNA removal (per tube)") : ""}
-      ${mixRows(k.mix, "Master mix (µL)")}
-      <div class="eyebrow" style="margin-top:6px">Per tube (µL)</div>
+      ${pre.length ? mixRows(pre, 'gDNA removal <span class="u">(µL)</span>') : ""}
+      ${mixRows(k.mix, 'Master mix <span class="u">(µL)</span>')}
+      <div class="eyebrow" style="margin-top:6px">Per tube <span class="u">(µL)</span></div>
       <div class="tbl"><table>
-        <thead><tr><th>Sample</th><th class="num">ng/µL</th><th class="num">RNA</th><th class="num">Water</th>${pre.length ? `<th class="num">gDNA mix</th>` : ""}<th class="num">${pre.length ? "RT mix" : "Master mix"}</th></tr></thead>
+        <thead><tr><th>Sample</th><th class="num"><span class="u">ng/µL</span></th><th class="num">RNA</th><th class="num">Water</th>${pre.length ? `<th class="num">gDNA mix</th>` : ""}<th class="num">${pre.length ? "RT mix" : "Master mix"}</th></tr></thead>
         <tbody>${tubeRows}${nrtRow}</tbody>
       </table></div>
       ${nrt ? `<div class="hint">*No-RT control: make it from a pooled RNA or your lowest sample, and use master mix without the reverse transcriptase (replace it with water).</div>` : ""}
@@ -1090,7 +1091,7 @@ IL6</textarea>
       </div>
       <div class="work">${genes.length} gene${genes.length > 1 ? "s" : ""} × (${n} samples × ${rep} replicates${ntc ? ` + ${rep} NTC` : ""}) = ${total} wells</div>
       <div class="tbl"><table>
-        <thead><tr><th>Mix for each gene (µL)</th><th class="num">1 well</th><th class="num">× ${fmt(nx)}</th></tr></thead><tbody>
+        <thead><tr><th>Mix for each gene <span class="u">(µL)</span></th><th class="num">1 well</th><th class="num">× ${fmt(nx)}</th></tr></thead><tbody>
         ${comps.map(c => `<tr><td>${c[0]}</td><td class="num">${ul(c[1])}</td><td class="num">${ul(c[1] * nx)}</td></tr>`).join("")}
         <tr class="total"><td>Mix total</td><td class="num">${ul(mixVol)}</td><td class="num">${ul(mixVol * nx)}</td></tr>
         </tbody></table></div>
@@ -1128,7 +1129,7 @@ IL6</textarea>
 </script>
 
 <div style="max-width:1040px;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:var(--muted);font-size:0.82rem">
-  <span>App version 2026-11-26 (5)</span>
+  <span>App version 2026-11-26 (6)</span>
   <button type="button" class="btn" id="app-update" style="background:transparent;color:var(--accent)">Check for updates</button>
 </div>
 <script>
