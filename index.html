@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Bench Solution Calculator</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Lab calculator for preparing solutions: molarity, dilutions and unit conversions.">
+<meta name="theme-color" content="#0a6c87">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bench Calc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: tabbed bench tool. Form on the left, result + "bottle label" on the right; stacks on phones. */
+:root {
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --ink: #13222b;
+  --muted: #5a6b75;
+  --line: #d4dde2;
+  --accent: #0a6c87;
+  --accent-ink: #ffffff;
+  --accent-soft: #e0eff3;
+  --warn: #8a5a00;
+  --warn-soft: #fff3d6;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --f-display: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1418; --surface: #142028; --ink: #e3ebef; --muted: #93a4ae; --line: #263741;
+    --accent: #52b9d5; --accent-ink: #062029; --accent-soft: #15333d;
+    --warn: #f2c063; --warn-soft: #33290f; --danger: #f7877c; --danger-soft: #3a1714;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1418; --surface: #142028; --ink: #e3ebef; --muted: #93a4ae; --line: #263741;
+  --accent: #52b9d5; --accent-ink: #062029; --accent-soft: #15333d;
+  --warn: #f2c063; --warn-soft: #33290f; --danger: #f7877c; --danger-soft: #3a1714;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--f-display); font-size: clamp(1.6rem, 3.4vw, 2.1rem); font-weight: 700; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
+.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px; flex-wrap: wrap; }
+.tabs a { font-family: var(--f-display); font-weight: 600; text-decoration: none; color: var(--muted); padding: 8px 14px; border-radius: 7px; font-size: 0.95rem; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 560px) { .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .tabs a { text-align: center; padding: 8px 6px; font-size: 0.85rem; line-height: 1.25; display: flex; align-items: center; justify-content: center; } }
+.tabs a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.panel { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 20px; align-items: start; }
+@media (max-width: 780px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+.card h2 { font-family: var(--f-display); font-size: 1.15rem; margin: 0; font-weight: 600; }
+.formula { font-family: var(--f-mono); font-size: 0.9rem; color: var(--muted); }
+.eyebrow { font-family: var(--f-display); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+.solve { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font: inherit; font-size: 0.88rem; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.seg button:hover { border-color: var(--accent); }
+.seg button[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.fields { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; }
+.field label { font-weight: 500; font-size: 0.9rem; display: flex; justify-content: space-between; gap: 8px; }
+.field label .tag { font-size: 0.75rem; color: var(--accent); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.ctl { display: flex; gap: 6px; min-width: 0; }
+input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; }
+input { flex: 1; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.ctl select { flex: 0 0 auto; width: 7.5rem; }
+.field.solved input { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.field.solved label .tag::before { content: "Calculated"; }
+.hint { font-size: 0.8rem; color: var(--muted); }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 460px) { .row2 { grid-template-columns: minmax(0, 1fr); } .ctl select { width: 6.4rem; } }
+
+.result { display: grid; gap: 6px; }
+.big { font-family: var(--f-mono); font-size: clamp(1.8rem, 4.2vw, 2.4rem); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+.big small { font-size: 0.55em; color: var(--muted); margin-left: 6px; }
+.work { font-family: var(--f-mono); font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.steps { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.msg { border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; }
+.msg.err { background: var(--danger-soft); color: var(--danger); }
+.msg.info { background: var(--accent-soft); color: var(--ink); }
+
+.label-card { border: 2px solid var(--ink); border-radius: 6px; padding: 12px 14px; display: grid; gap: 2px; font-family: var(--f-mono); font-size: 0.85rem; }
+.label-card .lname { font-family: var(--f-display); font-size: 1.15rem; font-weight: 700; }
+.label-card .lrow { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--f-display); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+td.v { font-family: var(--f-mono); text-align: right; }
+tr.src td { color: var(--accent); font-weight: 600; }
+td.na { color: var(--muted); font-family: var(--f-body); font-size: 0.85rem; }
+
+.notes { display: grid; gap: 8px; font-size: 0.88rem; color: var(--muted); }
+.notes p { margin: 0; }
+.chip { display: inline-block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: var(--warn-soft); color: var(--warn); border-radius: 4px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
+.example { font-size: 0.82rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .seg button, .tabs a { transition: background-color .15s, color .15s, border-color .15s; } }
+</style>
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+input,select{font-size:16px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Bench Solution Calculator</h1>
+      <p class="sub">Work out how much to weigh, how much stock to pipette, and what a concentration is in other units.</p>
+    </div>
+    <nav class="tabs" aria-label="Calculators">
+      <a href="#molarity" data-tab="molarity">Mass from molarity</a>
+      <a href="#dilution" data-tab="dilution">Dilution</a>
+      <a href="#convert" data-tab="convert">Unit converter</a>
+    </nav>
+  </header>
+
+  <!-- MOLARITY -->
+  <section class="panel" id="p-molarity">
+    <div class="card">
+      <div>
+        <h2>Mass, molarity and volume</h2>
+        <div class="formula">mass (g) = concentration (mol/L) × volume (L) × MW (g/mol)</div>
+      </div>
+      <div class="solve"><span class="eyebrow">Solve for</span>
+        <div class="seg" role="radiogroup" data-panel="m">
+          <button type="button" role="radio" data-solve="mass">Mass</button>
+          <button type="button" role="radio" data-solve="conc">Concentration</button>
+          <button type="button" role="radio" data-solve="vol">Volume</button>
+        </div>
+      </div>
+      <div class="fields">
+        <div class="row2">
+          <div class="field">
+            <label for="m-reagent">Common reagent</label>
+            <select id="m-reagent" data-target="m"></select>
+          </div>
+          <div class="field">
+            <label for="m-name">Compound name</label>
+            <input id="m-name" type="text" value="NaCl" autocomplete="off" style="font-family: var(--f-body)">
+          </div>
+        </div>
+        <div class="field" data-key="mw">
+          <label for="m-mw">Molecular weight (g/mol)</label>
+          <div class="ctl"><input id="m-mw" inputmode="decimal" value="58.44"></div>
+          <span class="hint">Use the formula weight printed on your bottle. For a hydrate, use the hydrate's weight.</span>
+        </div>
+        <div class="field" data-key="conc">
+          <label for="m-conc">Concentration <span class="tag"></span></label>
+          <div class="ctl"><input id="m-conc" inputmode="decimal" value="150"><select id="m-conc-u" data-units="molar" data-default="mM"></select></div>
+        </div>
+        <div class="field" data-key="vol">
+          <label for="m-vol">Final volume <span class="tag"></span></label>
+          <div class="ctl"><input id="m-vol" inputmode="decimal" value="500"><select id="m-vol-u" data-units="vol" data-default="mL"></select></div>
+        </div>
+        <div class="field" data-key="mass">
+          <label for="m-mass">Mass <span class="tag"></span></label>
+          <div class="ctl"><input id="m-mass" inputmode="decimal" value=""><select id="m-mass-u" data-units="mass" data-default="g"></select></div>
+        </div>
+      </div>
+      <p class="example">Example values are filled in. Replace them with your own.</p>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="result" id="m-result"></div>
+      <div id="m-label"></div>
+    </div>
+  </section>
+
+  <!-- DILUTION -->
+  <section class="panel" id="p-dilution" hidden>
+    <div class="card">
+      <div>
+        <h2>Dilute a stock</h2>
+        <div class="formula">C₁ × V₁ = C₂ × V₂</div>
+      </div>
+      <div class="solve"><span class="eyebrow">Solve for</span>
+        <div class="seg" role="radiogroup" data-panel="d">
+          <button type="button" role="radio" data-solve="v1">Stock volume V₁</button>
+          <button type="button" role="radio" data-solve="c1">Stock conc. C₁</button>
+          <button type="button" role="radio" data-solve="c2">Final conc. C₂</button>
+          <button type="button" role="radio" data-solve="v2">Final volume V₂</button>
+        </div>
+      </div>
+      <div class="fields">
+        <div class="row2">
+          <div class="field" data-key="c1">
+            <label for="d-c1">Stock concentration C₁ <span class="tag"></span></label>
+            <div class="ctl"><input id="d-c1" inputmode="decimal" value="1"><select id="d-c1-u" data-units="conc" data-default="M"></select></div>
+          </div>
+          <div class="field" data-key="v1">
+            <label for="d-v1">Stock volume V₁ <span class="tag"></span></label>
+            <div class="ctl"><input id="d-v1" inputmode="decimal" value=""><select id="d-v1-u" data-units="vol" data-default="mL"></select></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field" data-key="c2">
+            <label for="d-c2">Final concentration C₂ <span class="tag"></span></label>
+            <div class="ctl"><input id="d-c2" inputmode="decimal" value="50"><select id="d-c2-u" data-units="conc" data-default="mM"></select></div>
+          </div>
+          <div class="field" data-key="v2">
+            <label for="d-v2">Final volume V₂ <span class="tag"></span></label>
+            <div class="ctl"><input id="d-v2" inputmode="decimal" value="200"><select id="d-v2-u" data-units="vol" data-default="mL"></select></div>
+          </div>
+        </div>
+        <span class="hint">C₁ and C₂ can use different units of the same kind (for example M and mM, or mg/mL and µg/mL). To go between molar and mass units, use the unit converter first.</span>
+      </div>
+      <p class="example">Example values are filled in. Replace them with your own.</p>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="result" id="d-result"></div>
+    </div>
+  </section>
+
+  <!-- CONVERTER -->
+  <section class="panel" id="p-convert" hidden>
+    <div class="card">
+      <div>
+        <h2>Convert a concentration</h2>
+        <div class="formula">g/L = mol/L × MW &nbsp;·&nbsp; 1 % w/v = 1 g / 100 mL = 10 g/L</div>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label for="c-val">Concentration you have</label>
+          <div class="ctl"><input id="c-val" inputmode="decimal" value="5"><select id="c-val-u" data-units="convert" data-default="% w/v"></select></div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="c-reagent">Common reagent</label>
+            <select id="c-reagent" data-target="c"></select>
+          </div>
+          <div class="field">
+            <label for="c-mw">Molecular weight (g/mol)</label>
+            <div class="ctl"><input id="c-mw" inputmode="decimal" value="180.16"></div>
+          </div>
+        </div>
+        <span class="hint">MW is only needed to go between molar units and mass units. Leave it blank otherwise.</span>
+      </div>
+      <p class="example">Example: 5 % w/v glucose.</p>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="eyebrow">Same concentration in every unit</div>
+      <div id="c-msg"></div>
+      <div style="overflow-x:auto"><table id="c-table"></table></div>
+    </div>
+  </section>
+
+  <div class="card notes">
+    <div class="eyebrow">Assumptions</div>
+    <p><span class="chip">Assumption</span>ppm and ppb are treated as mg/L and µg/L. That holds for dilute water-based solutions with a density near 1 g/mL. It does not hold for concentrated acids, organic solvents or dense salt solutions.</p>
+    <p><span class="chip">Assumption</span>% w/v means grams of solute per 100 mL of final solution. % w/w and % v/v are not covered yet.</p>
+    <p><span class="chip">Assumption</span>Dilutions assume you bring the stock up to the final volume, so diluent = V₂ − V₁.</p>
+    <p>Reagent molecular weights are standard formula weights. Always check the label on your lot, especially for hydrates and salts.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const UNITS = {
+    mass:  [["kg",1e3],["g",1],["mg",1e-3],["µg",1e-6],["ng",1e-9]],
+    vol:   [["L",1],["mL",1e-3],["µL",1e-6]],
+    molar: [["M",1],["mM",1e-3],["µM",1e-6],["nM",1e-9],["pM",1e-12]],
+    massvol: [["g/L",1],["mg/mL",1],["µg/mL",1e-3],["ng/mL",1e-6],["% w/v",10],["ppm",1e-3],["ppb",1e-6]],
+    fold: [["X",1]]
+  };
+  const FAMILY_LABEL = { molar: "Molar", massvol: "Mass per volume", fold: "Fold (×)" };
+  const UNIT_LABEL = { "ppm": "ppm (mg/L)", "ppb": "ppb (µg/L)", "X": "X (fold)" };
+  // unit name -> {family, factor}
+  const CONC = {};
+  ["molar","massvol","fold"].forEach(f => UNITS[f].forEach(([u,k]) => CONC[u] = { f, k }));
+
+  const REAGENTS = [
+    ["NaCl (sodium chloride)", "NaCl", 58.44],
+    ["KCl (potassium chloride)", "KCl", 74.55],
+    ["Tris base", "Tris base", 121.14],
+    ["Tris-HCl", "Tris-HCl", 157.60],
+    ["EDTA disodium dihydrate", "Na₂EDTA·2H₂O", 372.24],
+    ["HEPES (free acid)", "HEPES", 238.30],
+    ["MgCl₂·6H₂O", "MgCl₂·6H₂O", 203.30],
+    ["CaCl₂·2H₂O", "CaCl₂·2H₂O", 147.01],
+    ["NaOH", "NaOH", 40.00],
+    ["Glucose (anhydrous)", "D-Glucose", 180.16],
+    ["Sucrose", "Sucrose", 342.30],
+    ["SDS", "SDS", 288.38],
+    ["Glycine", "Glycine", 75.07],
+    ["Na₂HPO₄ (anhydrous)", "Na₂HPO₄", 141.96],
+    ["NaH₂PO₄·H₂O", "NaH₂PO₄·H₂O", 137.99],
+    ["DTT", "DTT", 154.25]
+  ];
+
+  const $ = id => document.getElementById(id);
+
+  // ---- number helpers ----
+  function num(id) {
+    const s = $(id).value.trim().replace(/\s/g, "").replace(",", ".");
+    if (s === "") return NaN;
+    return Number(s);
+  }
+  function trimZeros(s) { return s.indexOf(".") >= 0 ? s.replace(/0+$/, "").replace(/\.$/, "") : s; }
+  const SUP = { "-": "⁻", "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹" };
+  function isPlain(a) { return a === 0 || (a >= 1e-3 && a < 1e7); }
+  // display: 4 significant figures, scientific notation outside 0.001 – 10,000,000
+  function fmt(x) {
+    if (!isFinite(x)) return "—";
+    const a = Math.abs(x);
+    if (isPlain(a)) {
+      if (a === 0) return "0";
+      const d = Math.max(0, 3 - Math.floor(Math.log10(a)));
+      const s = trimZeros(x.toFixed(Math.min(d, 12)));
+      const [i, f] = s.split(".");
+      return i.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (f ? "." + f : "");
+    }
+    const [m, e] = x.toExponential(3).split("e");
+    return trimZeros(m) + " × 10" + String(Number(e)).split("").map(c => SUP[c] || c).join("");
+  }
+  // value written back into an input: plain digits or e-notation
+  function plain(x) {
+    const a = Math.abs(x);
+    if (isPlain(a)) {
+      if (a === 0) return "0";
+      const d = Math.max(0, 3 - Math.floor(Math.log10(a)));
+      return trimZeros(x.toFixed(Math.min(d, 12)));
+    }
+    const [m, e] = x.toExponential(3).split("e");
+    return trimZeros(m) + "e" + Number(e);
+  }
+  // pick the unit that puts a base value between 1 and 1000 where possible
+  function bestUnit(base, list) {
+    for (const [u, k] of list) { if (Math.abs(base) / k >= 1) return [u, k]; }
+    return list[list.length - 1];
+  }
+  const factor = (list, u) => (list.find(r => r[0] === u) || [u, NaN])[1];
+
+  // ---- build selects ----
+  function fillSelect(sel) {
+    const kind = sel.dataset.units, def = sel.dataset.default;
+    const opt = (u) => `<option value="${u}"${u === def ? " selected" : ""}>${UNIT_LABEL[u] || u}</option>`;
+    if (kind === "conc" || kind === "convert") {
+      const fams = kind === "conc" ? ["molar","massvol","fold"] : ["molar","massvol"];
+      sel.innerHTML = fams.map(f => `<optgroup label="${FAMILY_LABEL[f]}">${UNITS[f].map(r => opt(r[0])).join("")}</optgroup>`).join("");
+    } else {
+      sel.innerHTML = UNITS[kind].map(r => opt(r[0])).join("");
+    }
+  }
+  document.querySelectorAll("select[data-units]").forEach(fillSelect);
+  document.querySelectorAll("select[data-target]").forEach(sel => {
+    sel.innerHTML = `<option value="">Choose…</option>` + REAGENTS.map((r, i) => `<option value="${i}">${r[0]} · ${r[2]}</option>`).join("");
+    sel.addEventListener("change", () => {
+      const r = REAGENTS[sel.value]; if (!r) return;
+      const p = sel.dataset.target;
+      $(p + "-mw").value = r[2];
+      if ($(p + "-name")) $(p + "-name").value = r[1];
+      (p === "m" ? calcM : calcC)();
+    });
+  });
+  $("m-reagent").value = "0";
+  $("c-reagent").value = "9";
+
+  // ---- solve-for wiring ----
+  const state = { m: { solve: "mass", manual: {} }, d: { solve: "v1", manual: {} } };
+  function setSolve(p, key) {
+    state[p].solve = key;
+    document.querySelectorAll(`.seg[data-panel="${p}"] button`).forEach(b => b.setAttribute("aria-checked", String(b.dataset.solve === key)));
+    document.querySelectorAll(`#p-${p === "m" ? "molarity" : "dilution"} .field[data-key]`).forEach(f => {
+      const on = f.dataset.key === key;
+      f.classList.toggle("solved", on);
+      const inp = f.querySelector("input");
+      if (on) { inp.readOnly = true; inp.setAttribute("aria-readonly", "true"); }
+      else { inp.readOnly = false; inp.removeAttribute("aria-readonly"); }
+    });
+    (p === "m" ? calcM : calcD)();
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    const p = b.parentElement.dataset.panel;
+    if (state[p].solve === b.dataset.solve) return;
+    // keep the previously calculated value as an input
+    setSolve(p, b.dataset.solve);
+  }));
+  // unit chosen by hand on the calculated field: stop auto-scaling it
+  ["m-mass-u","m-conc-u","m-vol-u"].forEach(id => $(id).addEventListener("change", () => { const k = id.split("-")[1]; if (state.m.solve === k) state.m.manual[k] = true; }));
+  ["d-c1-u","d-v1-u","d-c2-u","d-v2-u"].forEach(id => $(id).addEventListener("change", () => { const k = id.split("-")[1]; if (state.d.solve === k) state.d.manual[k] = true; }));
+
+  function writeSolved(p, key, base, list) {
+    const sel = $(`${p}-${key}-u`);
+    if (!state[p].manual[key]) { const [u] = bestUnit(base, list); sel.value = u; }
+    let k = factor(list, sel.value);
+    if (!isFinite(k) && CONC[sel.value]) k = CONC[sel.value].k;
+    $(`${p}-${key}`).value = plain(base / k);
+    return { v: base / k, u: sel.value };
+  }
+  function clearSolved(p, key) { $(`${p}-${key}`).value = ""; }
+  const msg = (cls, text) => `<div class="msg ${cls}">${text}</div>`;
+
+  // ---- 1. mass from molarity ----
+  function calcM() {
+    const s = state.m.solve;
+    const mw = num("m-mw");
+    const mass = num("m-mass") * factor(UNITS.mass, $("m-mass-u").value);
+    const conc = num("m-conc") * factor(UNITS.molar, $("m-conc-u").value);
+    const vol  = num("m-vol")  * factor(UNITS.vol, $("m-vol-u").value);
+    const name = $("m-name").value.trim() || "solute";
+    const need = { mw: "molecular weight", mass: "mass", conc: "concentration", vol: "volume" };
+    const vals = { mw, mass, conc, vol };
+    const missing = Object.keys(need).filter(k => k !== s && !(vals[k] > 0));
+    const out = $("m-result"), lab = $("m-label");
+    if (missing.length) {
+      clearSolved("m", s);
+      out.innerHTML = msg("info", "Enter a positive " + missing.map(k => need[k]).join(", ") + " to calculate.");
+      lab.innerHTML = ""; return;
+    }
+    let r, title, work;
+    if (s === "mass") {
+      const g = conc * vol * mw; r = writeSolved("m", "mass", g, UNITS.mass);
+      title = "Mass to weigh";
+      work = `${fmt(conc)} mol/L × ${fmt(vol)} L × ${fmt(mw)} g/mol = ${fmt(g)} g`;
+    } else if (s === "conc") {
+      const c = mass / (vol * mw); r = writeSolved("m", "conc", c, UNITS.molar);
+      title = "Concentration";
+      work = `${fmt(mass)} g ÷ (${fmt(vol)} L × ${fmt(mw)} g/mol) = ${fmt(c)} mol/L`;
+    } else {
+      const v = mass / (conc * mw); r = writeSolved("m", "vol", v, UNITS.vol);
+      title = "Final volume";
+      work = `${fmt(mass)} g ÷ (${fmt(conc)} mol/L × ${fmt(mw)} g/mol) = ${fmt(v)} L`;
+    }
+    const mTxt = `${$("m-mass").value} ${$("m-mass-u").value}`;
+    const vTxt = `${$("m-vol").value} ${$("m-vol-u").value}`;
+    const cTxt = `${$("m-conc").value} ${$("m-conc-u").value}`;
+    out.innerHTML = `
+      <div class="eyebrow">${title}</div>
+      <div class="big">${fmt(r.v)}<small>${r.u}</small></div>
+      <div class="work">${work}</div>
+      <ol class="steps">
+        <li>Weigh ${mTxt} of ${esc(name)}.</li>
+        <li>Dissolve in less than ${vTxt} of solvent.</li>
+        <li>Bring to a final volume of ${vTxt}.</li>
+      </ol>`;
+    const today = new Date().toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    lab.innerHTML = `
+      <div class="eyebrow" style="margin-bottom:6px">Bottle label</div>
+      <div class="label-card">
+        <div class="lname">${cTxt} ${esc(name)}</div>
+        <div class="lrow"><span>${mTxt} in ${vTxt}</span><span>MW ${fmt(mw)}</span></div>
+        <div class="lrow"><span>Prepared ${today}</span><span>Initials ____</span></div>
+      </div>`;
+  }
+
+  // ---- 2. dilution ----
+  function calcD() {
+    const s = state.d.solve;
+    const read = k => {
+      const u = $(`d-${k}-u`).value;
+      if (k[0] === "c") { const c = CONC[u]; return { x: num(`d-${k}`) * c.k, fam: c.f }; }
+      return { x: num(`d-${k}`) * factor(UNITS.vol, u) };
+    };
+    const c1 = read("c1"), c2 = read("c2"), v1 = read("v1"), v2 = read("v2");
+    const out = $("d-result");
+    if (c1.fam !== c2.fam) {
+      clearSolved("d", s);
+      out.innerHTML = msg("err", `C₁ is in ${FAMILY_LABEL[c1.fam].toLowerCase()} units and C₂ is in ${FAMILY_LABEL[c2.fam].toLowerCase()} units. Pick units of the same kind for both, or convert one with the unit converter.`);
+      return;
+    }
+    const fam = c1.fam;
+    const need = { c1: "stock concentration", v1: "stock volume", c2: "final concentration", v2: "final volume" };
+    const vals = { c1: c1.x, v1: v1.x, c2: c2.x, v2: v2.x };
+    const missing = Object.keys(need).filter(k => k !== s && !(vals[k] > 0));
+    if (missing.length) {
+      clearSolved("d", s);
+      out.innerHTML = msg("info", "Enter a positive " + missing.map(k => need[k]).join(", ") + " to calculate.");
+      return;
+    }
+    const cList = UNITS[fam];
+    let r, title, V1, V2, C1, C2;
+    if (s === "v1") { V1 = c2.x * v2.x / c1.x; V2 = v2.x; C1 = c1.x; C2 = c2.x; r = writeSolved("d", "v1", V1, UNITS.vol); title = "Stock volume to add"; }
+    if (s === "v2") { V2 = c1.x * v1.x / c2.x; V1 = v1.x; C1 = c1.x; C2 = c2.x; r = writeSolved("d", "v2", V2, UNITS.vol); title = "Final volume"; }
+    if (s === "c1") { C1 = c2.x * v2.x / v1.x; V1 = v1.x; V2 = v2.x; C2 = c2.x; r = writeSolved("d", "c1", C1, fam === "fold" ? cList : cList.filter(u => !["% w/v","ppm","ppb","mg/mL"].includes(u[0]))); title = "Stock concentration needed"; }
+    if (s === "c2") { C2 = c1.x * v1.x / v2.x; V1 = v1.x; V2 = v2.x; C1 = c1.x; r = writeSolved("d", "c2", C2, fam === "fold" ? cList : cList.filter(u => !["% w/v","ppm","ppb","mg/mL"].includes(u[0]))); title = "Final concentration"; }
+    const warn = C2 > C1 ? msg("err", "The final concentration is higher than the stock. A dilution can only lower the concentration, so check C₁ and C₂.") : "";
+    const diluent = V2 - V1;
+    const [vu, vk] = bestUnit(V1, UNITS.vol), [du, dk] = bestUnit(diluent, UNITS.vol), [tu, tk] = bestUnit(V2, UNITS.vol);
+    const fold = C1 / C2;
+    const baseU = { molar: "mol/L", massvol: "g/L", fold: "X" }[fam];
+    out.innerHTML = `
+      <div class="eyebrow">${title}</div>
+      <div class="big">${fmt(r.v)}<small>${UNIT_LABEL[r.u] || r.u}</small></div>
+      <div class="work">C₁V₁ = C₂V₂ → ${fmt(C1)} ${baseU} × ${fmt(V1)} L = ${fmt(C2)} ${baseU} × ${fmt(V2)} L</div>
+      ${warn || `<ol class="steps">
+        <li>Pipette ${fmt(V1 / vk)} ${vu} of stock.</li>
+        <li>Add ${fmt(diluent / dk)} ${du} of diluent.</li>
+        <li>Mix. Total volume is ${fmt(V2 / tk)} ${tu}.</li>
+      </ol>
+      <div class="hint">That is a ${fmt(fold)}-fold dilution (1:${fmt(fold)}).</div>`}`;
+  }
+
+  // ---- 3. converter ----
+  function calcC() {
+    const val = num("c-val"), u = $("c-val-u").value, mw = num("c-mw");
+    const src = CONC[u];
+    const msgEl = $("c-msg"), tbl = $("c-table");
+    if (!(val >= 0)) { msgEl.innerHTML = msg("info", "Enter a concentration to convert."); tbl.innerHTML = ""; return; }
+    const hasMW = mw > 0;
+    let molL = NaN, gL = NaN;
+    if (src.f === "molar") { molL = val * src.k; if (hasMW) gL = molL * mw; }
+    else { gL = val * src.k; if (hasMW) molL = gL / mw; }
+    msgEl.innerHTML = hasMW ? "" : msg("info", `Add a molecular weight to see ${src.f === "molar" ? "mass per volume" : "molar"} units.`);
+    const row = (unit, x, k) => `<tr class="${unit === u ? "src" : ""}"><td>${UNIT_LABEL[unit] || unit}</td>${isFinite(x) ? `<td class="v">${fmt(x / k)}</td>` : `<td class="v na">Needs MW</td>`}</tr>`;
+    tbl.innerHTML =
+      `<thead><tr><th>Molar</th><th style="text-align:right">Value</th></tr></thead><tbody>` +
+      UNITS.molar.map(([n, k]) => row(n, molL, k)).join("") +
+      `</tbody><thead><tr><th style="padding-top:16px">Mass per volume</th><th></th></tr></thead><tbody>` +
+      UNITS.massvol.map(([n, k]) => row(n, gL, k)).join("") + `</tbody>`;
+  }
+
+  function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  // ---- live updates ----
+  document.querySelectorAll("#p-molarity input, #p-molarity select:not([data-target])").forEach(el => el.addEventListener("input", calcM));
+  document.querySelectorAll("#p-dilution input, #p-dilution select").forEach(el => el.addEventListener("input", calcD));
+  document.querySelectorAll("#p-convert input, #p-convert select:not([data-target])").forEach(el => el.addEventListener("input", calcC));
+  ["m-mw", "c-mw"].forEach(id => $(id).addEventListener("input", () => { $(id[0] + "-reagent").value = ""; }));
+
+  // ---- tabs ----
+  const TABS = ["molarity", "dilution", "convert"];
+  function show(pick) {
+    const h = typeof pick === "string" ? pick : location.hash.slice(1);
+    const t = TABS.includes(h) ? h : "molarity";
+    TABS.forEach(n => { $("p-" + n).hidden = n !== t; });
+    document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }
+  window.addEventListener("hashchange", show);
+  document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    try { history.replaceState(null, "", "#" + a.dataset.tab); } catch (_) {}
+    show(a.dataset.tab);
+  }));
+  show();
+
+  setSolve("m", "mass");
+  setSolve("d", "v1");
+  calcC();
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
+</script>
+</body>
+</html>
