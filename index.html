@@ -31,6 +31,7 @@
   --warn-soft: #fff3d6;
   --danger: #b42318;
   --danger-soft: #fde8e6;
+  --g1: #0a6c87; --g2: #b3541e; --g3: #4d7a2a; --g4: #7a3e9d; --g5: #a8326e; --g6: #5c6670;
   --f-display: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -39,14 +40,14 @@
   :root:not([data-theme="light"]) {
     --bg: #0d1418; --surface: #142028; --ink: #e3ebef; --muted: #93a4ae; --line: #263741;
     --accent: #52b9d5; --accent-ink: #062029; --accent-soft: #15333d;
-    --warn: #f2c063; --warn-soft: #33290f; --danger: #f7877c; --danger-soft: #3a1714;
+    --warn: #f2c063; --warn-soft: #33290f; --danger: #f7877c; --danger-soft: #3a1714; --g1: #2f8fab; --g2: #c96a32; --g3: #5f9137; --g4: #9257b5; --g5: #c0498a; --g6: #758089;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0d1418; --surface: #142028; --ink: #e3ebef; --muted: #93a4ae; --line: #263741;
   --accent: #52b9d5; --accent-ink: #062029; --accent-soft: #15333d;
-  --warn: #f2c063; --warn-soft: #33290f; --danger: #f7877c; --danger-soft: #3a1714;
+  --warn: #f2c063; --warn-soft: #33290f; --danger: #f7877c; --danger-soft: #3a1714; --g1: #2f8fab; --g2: #c96a32; --g3: #5f9137; --g4: #9257b5; --g5: #c0498a; --g6: #758089;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -132,6 +133,23 @@ details.helper[open] summary { margin-bottom: 10px; }
 @media (max-width: 460px) { .quad { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .count-out { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
 .count-out strong { font-family: var(--f-mono); font-size: 1.25rem; font-weight: 500; }
+textarea { font: inherit; font-family: var(--f-mono); font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; min-height: 9rem; resize: vertical; }
+.tbl { overflow-x: auto; }
+.tbl table { min-width: 100%; }
+.tbl td, .tbl th { white-space: nowrap; }
+.tbl td.num, .tbl th.num { text-align: right; font-family: var(--f-mono); }
+.tbl tr.total td { font-weight: 600; border-top: 2px solid var(--line); }
+.tbl tr.low td { color: var(--accent); font-weight: 600; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.check input { flex: 0 0 auto; width: 18px; height: 18px; }
+.found { font-size: 0.85rem; }
+.comp { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+.plate { display: grid; gap: 2px; font-family: var(--f-mono); font-size: 0.6rem; }
+.plate .w { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--line); color: var(--ink); overflow: hidden; line-height: 1; }
+.plate .h { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .msg.warn { background: var(--warn-soft); color: var(--warn); }
 .example { font-size: 0.82rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .seg button, .tabs a { transition: background-color .15s, color .15s, border-color .15s; } }
@@ -155,6 +173,8 @@ input,select{font-size:16px}
       <a href="#dilution" data-tab="dilution">Dilution</a>
       <a href="#convert" data-tab="convert">Unit converter</a>
       <a href="#cells" data-tab="cells">Cell seeding</a>
+      <a href="#cdna" data-tab="cdna">cDNA synthesis</a>
+      <a href="#qpcr" data-tab="qpcr">qPCR setup</a>
     </nav>
   </header>
 
@@ -368,12 +388,122 @@ input,select{font-size:16px}
     </div>
   </section>
 
+  <!-- cDNA SYNTHESIS -->
+  <section class="panel" id="p-cdna" hidden>
+    <div class="card">
+      <div>
+        <h2>cDNA synthesis setup</h2>
+        <div class="formula">RNA per tube (ng) = lowest sample (ng/µL) × max RNA volume (µL)</div>
+      </div>
+      <div class="fields">
+        <div class="eyebrow">Step 1 · Your RNA samples</div>
+        <div class="field">
+          <label for="r-samples">Sample names and concentrations (ng/µL), one per line</label>
+          <textarea id="r-samples" spellcheck="false" autocapitalize="off">S1 245.6
+S2 512.3
+S3 88.4
+S4 310.0
+S5 150.2
+S6 402.7</textarea>
+          <span class="hint">You can type, paste from NanoDrop, or scan. On iPhone, tap the box, then tap <b>Scan Text</b> (the camera icon) to read the numbers from your notebook page. A line with only a number gets an automatic name.</span>
+        </div>
+        <div class="eyebrow" style="margin-top:8px">Step 2 · Your kit</div>
+        <div class="row2">
+          <div class="field">
+            <label for="r-cat">Catalog number</label>
+            <div class="ctl"><input id="r-cat" type="text" autocomplete="off" placeholder="e.g. 4368814" style="font-family: var(--f-mono)"></div>
+            <span class="hint found" id="r-cat-out"></span>
+          </div>
+          <div class="field">
+            <label for="r-kit">Kit</label>
+            <select id="r-kit"></select>
+          </div>
+        </div>
+        <div id="r-custom" class="fields" hidden>
+          <span class="hint">Enter the per-reaction recipe from your kit's manual. Leave unused rows blank.</span>
+          <div class="row2">
+            <div class="field"><label for="r-c-rxn">Reaction volume (µL)</label><div class="ctl"><input id="r-c-rxn" inputmode="decimal" value="20"></div></div>
+            <div class="field"><label for="r-c-max">Max RNA per reaction (ng)</label><div class="ctl"><input id="r-c-max" inputmode="decimal" value="1000"></div></div>
+          </div>
+          <div class="comp"><div class="field"><label for="r-c-n1">Component</label><input id="r-c-n1" type="text" value="5X reaction buffer" style="font-family: var(--f-body)"></div><div class="field"><label for="r-c-v1">µL per reaction</label><input id="r-c-v1" inputmode="decimal" value="4"></div></div>
+          <div class="comp"><input id="r-c-n2" type="text" value="Reverse transcriptase" aria-label="Component 2" style="font-family: var(--f-body)"><input id="r-c-v2" inputmode="decimal" value="1" aria-label="Component 2 µL"></div>
+          <div class="comp"><input id="r-c-n3" type="text" value="" aria-label="Component 3" style="font-family: var(--f-body)"><input id="r-c-v3" inputmode="decimal" value="" aria-label="Component 3 µL"></div>
+          <div class="comp"><input id="r-c-n4" type="text" value="" aria-label="Component 4" style="font-family: var(--f-body)"><input id="r-c-v4" inputmode="decimal" value="" aria-label="Component 4 µL"></div>
+        </div>
+        <div class="eyebrow" style="margin-top:8px">Step 3 · Amount of RNA</div>
+        <div class="row2">
+          <div class="field">
+            <label for="r-maxvol">Max RNA volume per tube (µL)</label>
+            <div class="ctl"><input id="r-maxvol" inputmode="decimal" value="10"></div>
+            <span class="hint" id="r-maxvol-hint"></span>
+          </div>
+          <div class="field">
+            <label for="r-ng">RNA per tube (ng)</label>
+            <div class="ctl"><input id="r-ng" inputmode="decimal" value="" placeholder="Auto"></div>
+            <span class="hint">Leave blank to use the lowest sample × max volume.</span>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="r-extra">Extra master mix (%)</label><div class="ctl"><input id="r-extra" inputmode="decimal" value="10"></div></div>
+          <div class="field" style="align-content:end"><label class="check" for="r-nrt"><input type="checkbox" id="r-nrt"> Add a no-RT control</label></div>
+        </div>
+      </div>
+      <p class="example">Example samples are filled in. Replace them with your own.</p>
+    </div>
+    <div class="card" aria-live="polite">
+      <div id="r-result"></div>
+    </div>
+  </section>
+
+  <!-- qPCR -->
+  <section class="panel" id="p-qpcr" hidden>
+    <div class="card">
+      <div>
+        <h2>qPCR plate setup</h2>
+        <div class="formula">wells per gene = samples × replicates + NTC</div>
+      </div>
+      <div class="fields">
+        <div class="row2">
+          <div class="field">
+            <label for="q-genes">Genes (one per line)</label>
+            <textarea id="q-genes" spellcheck="false" autocapitalize="off" style="min-height:6.5rem">GAPDH
+ACTB
+IL6</textarea>
+          </div>
+          <div class="fields" style="gap:12px">
+            <div class="field"><label for="q-n">Number of cDNA samples</label><div class="ctl"><input id="q-n" inputmode="numeric" value="6"></div></div>
+            <div class="field"><label for="q-rep">Replicates per sample</label><div class="ctl"><input id="q-rep" inputmode="numeric" value="3"></div></div>
+          </div>
+        </div>
+        <div class="row2">
+          <label class="check" for="q-ntc"><input type="checkbox" id="q-ntc" checked> Include a no-template control (NTC) per gene</label>
+          <div class="field"><label for="q-extra">Extra master mix (%)</label><div class="ctl"><input id="q-extra" inputmode="decimal" value="10"></div></div>
+        </div>
+        <div class="eyebrow" style="margin-top:8px">Reaction recipe</div>
+        <div class="row2">
+          <div class="field"><label for="q-rxn">Reaction volume (µL)</label><div class="ctl"><input id="q-rxn" inputmode="decimal" value="20"></div></div>
+          <div class="field"><label for="q-mmx">qPCR master mix strength</label><select id="q-mmx"><option value="2" selected>2X</option><option value="4">4X</option><option value="5">5X</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="q-pstock">Primer stock, each (µM)</label><div class="ctl"><input id="q-pstock" inputmode="decimal" value="10"></div></div>
+          <div class="field"><label for="q-pfinal">Final primer, each (nM)</label><div class="ctl"><input id="q-pfinal" inputmode="decimal" value="300"></div></div>
+        </div>
+        <div class="field"><label for="q-tmpl">cDNA per well (µL)</label><div class="ctl"><input id="q-tmpl" inputmode="decimal" value="2"></div><span class="hint">Dilute cDNA first if needed (often 1:5 to 1:10).</span></div>
+      </div>
+      <p class="example">Example genes and settings are filled in. Use your master mix's recommended primer concentration.</p>
+    </div>
+    <div class="card" aria-live="polite">
+      <div id="q-result"></div>
+    </div>
+  </section>
+
   <div class="card notes">
     <div class="eyebrow">Assumptions</div>
     <p><span class="chip">Assumption</span>ppm and ppb are treated as mg/L and µg/L. That holds for dilute water-based solutions with a density near 1 g/mL. It does not hold for concentrated acids, organic solvents or dense salt solutions.</p>
     <p><span class="chip">Assumption</span>% w/v means grams of solute per 100 mL of final solution. % w/w and % v/v are not covered yet.</p>
     <p><span class="chip">Assumption</span>Dilutions assume you bring the stock up to the final volume, so diluent = V₂ − V₁.</p>
     <p><span class="chip">Assumption</span>Plate, dish and flask areas, medium volumes and starting seeding numbers are typical values for adherent lines such as HeLa. Check your vessel maker's sheet and your own protocol.</p>
+    <p><span class="chip">Assumption</span>Kit recipes, catalog numbers, RNA limits and run programs are built in from the makers' standard protocols as I know them. Check them against your kit's manual before your first run.</p>
     <p>Reagent molecular weights are standard formula weights. Always check the label on your lot, especially for hydrates and salts.</p>
   </div>
 </div>
@@ -765,8 +895,218 @@ input,select{font-size:16px}
   document.querySelectorAll("#p-cells input, #k-conc-u").forEach(el => el.addEventListener("input", calcK));
   kLabels(); calcK();
 
+  // ---- 5. cDNA synthesis ----
+  // fill = RNA + water space per tube. pre = added to RNA before a first incubation (gDNA removal).
+  const KITS = [
+    { id: "hc", name: "Applied Biosystems High-Capacity cDNA Reverse Transcription Kit", cat: ["4368814", "4368813", "4374966", "4374967"], rxn: 20, fill: 10, maxNg: 2000,
+      mix: [["10X RT Buffer", 2], ["25X dNTP Mix (100 mM)", 0.8], ["10X RT Random Primers", 2], ["MultiScribe Reverse Transcriptase", 1], ["Nuclease-free water", 4.2]],
+      program: "25 °C 10 min → 37 °C 120 min → 85 °C 5 min → hold 4 °C",
+      note: "Kits with RNase inhibitor (4374966/4374967): add 1 µL RNase inhibitor and use 3.2 µL water in the mix." },
+    { id: "iscript", name: "Bio-Rad iScript cDNA Synthesis Kit", cat: ["1708890", "1708891", "170-8890", "170-8891"], rxn: 20, fill: 15, maxNg: 1000,
+      mix: [["5x iScript Reaction Mix", 4], ["iScript Reverse Transcriptase", 1]],
+      program: "25 °C 5 min → 46 °C 20 min → 95 °C 1 min → hold 4 °C" },
+    { id: "isup", name: "Bio-Rad iScript RT Supermix for RT-qPCR", cat: ["1708840", "1708841", "170-8840", "170-8841"], rxn: 20, fill: 16, maxNg: 1000,
+      mix: [["iScript RT Supermix (5x)", 4]],
+      program: "25 °C 5 min → 46 °C 20 min → 95 °C 1 min → hold 4 °C" },
+    { id: "ssiv", name: "Invitrogen SuperScript IV VILO Master Mix", cat: ["11756050", "11756500", "11766050", "11766500"], rxn: 20, fill: 16, maxNg: 2500,
+      mix: [["SuperScript IV VILO Master Mix", 4]],
+      program: "25 °C 10 min → 50 °C 10 min → 85 °C 5 min → hold 4 °C" },
+    { id: "vilo", name: "Invitrogen SuperScript VILO cDNA Synthesis Kit", cat: ["11754050", "11754250"], rxn: 20, fill: 14, maxNg: 2500,
+      mix: [["5X VILO Reaction Mix", 4], ["10X SuperScript Enzyme Mix", 2]],
+      program: "25 °C 10 min → 42 °C 60 min → 85 °C 5 min → hold 4 °C" },
+    { id: "luna", name: "NEB LunaScript RT SuperMix Kit", cat: ["E3010S", "E3010L"], rxn: 20, fill: 16, maxNg: 1000,
+      mix: [["LunaScript RT SuperMix (5X)", 4]],
+      program: "25 °C 2 min → 55 °C 10 min → 95 °C 1 min → hold 4 °C" },
+    { id: "maxima", name: "Thermo Maxima First Strand cDNA Synthesis Kit", cat: ["K1641", "K1642"], rxn: 20, fill: 14, maxNg: 5000,
+      mix: [["5X Reaction Mix", 4], ["Maxima Enzyme Mix", 2]],
+      program: "25 °C 10 min → 50 °C 15 min → 85 °C 5 min → hold 4 °C" },
+    { id: "qt", name: "Qiagen QuantiTect Reverse Transcription Kit", cat: ["205311", "205313", "205314"], rxn: 20, fill: 12, maxNg: 1000,
+      pre: [["gDNA Wipeout Buffer, 7x", 2]], preStep: "Incubate 2 min at 42 °C, then place on ice.",
+      mix: [["Quantiscript Reverse Transcriptase", 1], ["Quantiscript RT Buffer, 5x", 4], ["RT Primer Mix", 1]],
+      program: "42 °C 15–30 min → 95 °C 3 min → hold 4 °C" },
+    { id: "prime", name: "Takara PrimeScript RT Master Mix (10 µL reaction)", cat: ["RR036A", "RR036B"], rxn: 10, fill: 8, maxNg: 500,
+      mix: [["5X PrimeScript RT Master Mix", 2]],
+      program: "37 °C 15 min → 85 °C 5 s → hold 4 °C" },
+    { id: "custom", name: "Custom kit (enter the recipe)", cat: [] }
+  ];
+  const normCat = s => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  $("r-kit").innerHTML = KITS.map((k, i) => `<option value="${i}">${k.name}</option>`).join("");
+  function rKit() {
+    const k = KITS[$("r-kit").value];
+    if (k.id !== "custom") return k;
+    const mix = [1, 2, 3, 4].map(i => [$("r-c-n" + i).value.trim() || "Component " + i, num("r-c-v" + i)]).filter(c => c[1] > 0);
+    const rxn = num("r-c-rxn");
+    return { id: "custom", name: "Custom kit", rxn, mix, fill: rxn - mix.reduce((a, c) => a + c[1], 0), maxNg: num("r-c-max"), program: "Use the program in your kit's manual." };
+  }
+  let rLastKit = null;
+  function rKitChanged(fromCat) {
+    const k = KITS[$("r-kit").value];
+    $("r-custom").hidden = k.id !== "custom";
+    if (!fromCat) $("r-cat").value = k.cat[0] || "";
+    if (rLastKit !== k.id) { const kk = rKit(); if (kk.fill > 0) $("r-maxvol").value = plain(kk.fill); rLastKit = k.id; }
+    $("r-cat-out").textContent = "";
+    calcR();
+  }
+  $("r-kit").addEventListener("change", () => rKitChanged(false));
+  $("r-cat").addEventListener("input", () => {
+    const q = normCat($("r-cat").value), out = $("r-cat-out");
+    if (q.length < 4) { out.textContent = ""; return; }
+    const i = KITS.findIndex(k => k.cat.some(c => normCat(c) === q));
+    if (i >= 0) { $("r-kit").value = i; rKitChanged(true); out.textContent = "Found: " + KITS[i].name; }
+    else { out.textContent = "Not in the built-in list. Choose Custom kit and enter the recipe from the manual."; }
+  });
+  function parseSamples(text) {
+    const rows = [];
+    text.split(/\n/).forEach(line => {
+      const t = line.trim(); if (!t) return;
+      const nums = t.match(/-?\d+(?:[.,]\d+)?/g);
+      if (!nums) return;
+      const last = nums[nums.length - 1];
+      const conc = Number(last.replace(",", "."));
+      const idx = t.lastIndexOf(last);
+      let name = t.slice(0, idx).replace(/[\s,;:=\t|]+$/, "").trim();
+      if (!name) name = "S" + (rows.length + 1);
+      rows.push({ name, conc });
+    });
+    return rows;
+  }
+  const ul = x => isFinite(x) ? (Math.round(x * 100) / 100).toFixed(2) : "—";
+  function niceFloor(x) { if (x >= 100) return Math.floor(x / 10) * 10; if (x >= 10) return Math.floor(x); return Math.floor(x * 10) / 10; }
+  function calcR() {
+    const k = rKit(), out = $("r-result");
+    const samples = parseSamples($("r-samples").value);
+    const maxVol = num("r-maxvol"), extra = 1 + Math.max(0, num("r-extra") || 0) / 100;
+    $("r-maxvol-hint").textContent = k.fill > 0 ? `This kit leaves ${fmt(k.fill)} µL for RNA + water.` : "";
+    if (!(k.rxn > 0) || !(k.fill > 0)) { out.innerHTML = msg("err", "The kit recipe doesn't fit. The components add up to more than the reaction volume."); return; }
+    if (!samples.length) { out.innerHTML = msg("info", "Enter at least one sample concentration."); return; }
+    const bad = samples.filter(s => !(s.conc > 0));
+    if (bad.length) { out.innerHTML = msg("err", `Check the concentration for ${bad.map(s => esc(s.name)).join(", ")}.`); return; }
+    if (!(maxVol > 0)) { out.innerHTML = msg("info", "Enter the max RNA volume per tube."); return; }
+    let alerts = "";
+    if (maxVol > k.fill) alerts += msg("warn", `Max RNA volume is more than the ${fmt(k.fill)} µL this kit allows, so ${fmt(k.fill)} µL is used.`);
+    const vMax = Math.min(maxVol, k.fill);
+    const low = samples.reduce((a, s) => s.conc < a.conc ? s : a);
+    let ng = num("r-ng"), auto = !(ng > 0);
+    if (auto) ng = niceFloor(low.conc * vMax);
+    let capped = false;
+    if (k.maxNg > 0 && ng > k.maxNg) { ng = k.maxNg; capped = true; }
+    const rows = samples.map(s => { const rna = ng / s.conc; return { ...s, rna, water: k.fill - rna }; });
+    const over = rows.filter(r => r.water < -1e-9);
+    if (over.length) alerts += msg("err", `${over.map(r => esc(r.name)).join(", ")} ${over.length > 1 ? "are" : "is"} too dilute for ${fmt(ng)} ng. Lower the RNA amount or concentrate the sample.`);
+    const tiny = rows.filter(r => r.rna < 0.5);
+    if (tiny.length) alerts += msg("warn", `${tiny.map(r => esc(r.name)).join(", ")} need${tiny.length > 1 ? "" : "s"} less than 0.5 µL. Dilute ${tiny.length > 1 ? "them" : "it"} 1:10 in water first and enter the new concentration.`);
+    const nrt = $("r-nrt").checked;
+    const n = rows.length + (nrt ? 1 : 0);
+    const nx = n * extra;
+    const pre = k.pre || [];
+    const mixTotal = k.mix.reduce((a, c) => a + c[1], 0), preTotal = pre.reduce((a, c) => a + c[1], 0);
+    const mixRows = (list, label) => `<div class="tbl"><table>
+        <thead><tr><th>${label}</th><th class="num">1 rxn</th><th class="num">× ${fmt(nx)}</th></tr></thead><tbody>
+        ${list.map(c => `<tr><td>${esc(c[0])}</td><td class="num">${ul(c[1])}</td><td class="num">${ul(c[1] * nx)}</td></tr>`).join("")}
+        <tr class="total"><td>Total</td><td class="num">${ul(list.reduce((a, c) => a + c[1], 0))}</td><td class="num">${ul(list.reduce((a, c) => a + c[1], 0) * nx)}</td></tr>
+        </tbody></table></div>`;
+    const tubeRows = rows.map(r => `<tr class="${r === rows.find(x => x.name === low.name && x.conc === low.conc) ? "low" : ""}"><td>${esc(r.name)}</td><td class="num">${fmt(r.conc)}</td><td class="num">${ul(r.rna)}</td><td class="num">${ul(Math.max(0, r.water))}</td>${pre.length ? `<td class="num">${ul(preTotal)}</td>` : ""}<td class="num">${ul(mixTotal)}</td></tr>`).join("");
+    const nrtRow = nrt ? `<tr><td>No-RT control</td><td class="num">—</td><td class="num">${ul(ng / low.conc)}</td><td class="num">${ul(Math.max(0, k.fill - ng / low.conc))}</td>${pre.length ? `<td class="num">${ul(preTotal)}</td>` : ""}<td class="num">${ul(mixTotal)}*</td></tr>` : "";
+    const steps = [];
+    steps.push("Thaw the kit reagents on ice. Mix and spin them down. Keep the enzyme cold.");
+    if (pre.length) {
+      steps.push(`Label ${n} tubes. Add water, then RNA, as in the table.`);
+      steps.push(`Add ${pre.map(c => `${fmt(c[1])} µL ${esc(c[0])}`).join(" + ")} to each tube. ${k.preStep || ""}`);
+      steps.push(`Make the RT master mix for ${fmt(nx)} reactions (table below) and add ${ul(mixTotal)} µL to each tube.`);
+    } else {
+      steps.push(`Make the master mix for ${fmt(nx)} reactions (table below). Mix gently and spin down.`);
+      steps.push(`Label ${n} tubes. Add water, then RNA, as in the table.`);
+      steps.push(`Add ${ul(mixTotal)} µL master mix to each tube for ${fmt(k.rxn)} µL total. Mix gently and spin down.`);
+    }
+    steps.push(`Run: ${k.program}`);
+    out.innerHTML = `
+      ${alerts}
+      <div class="pair">
+        <div class="result"><div class="eyebrow">RNA per tube</div><div class="big">${fmt(ng)}<small>ng</small></div></div>
+        <div class="result"><div class="eyebrow">Reactions</div><div class="big">${n}<small>+${fmt((extra - 1) * 100)}% extra</small></div></div>
+      </div>
+      <div class="work">${auto ? `Lowest sample ${esc(low.name)}: ${fmt(low.conc)} ng/µL × ${fmt(vMax)} µL = ${fmt(low.conc * vMax)} ng` : `You set ${fmt(num("r-ng"))} ng per tube`}${capped ? `. Capped at this kit's limit of ${fmt(k.maxNg)} ng.` : auto && ng !== low.conc * vMax ? `, rounded down to ${fmt(ng)} ng.` : "."}</div>
+      <ol class="steps">${steps.map(s => `<li>${s}</li>`).join("")}</ol>
+      ${pre.length ? mixRows(pre, "gDNA removal (per tube)") : ""}
+      ${mixRows(k.mix, "Master mix (µL)")}
+      <div class="eyebrow" style="margin-top:6px">Per tube (µL)</div>
+      <div class="tbl"><table>
+        <thead><tr><th>Sample</th><th class="num">ng/µL</th><th class="num">RNA</th><th class="num">Water</th>${pre.length ? `<th class="num">gDNA mix</th>` : ""}<th class="num">${pre.length ? "RT mix" : "Master mix"}</th></tr></thead>
+        <tbody>${tubeRows}${nrtRow}</tbody>
+      </table></div>
+      ${nrt ? `<div class="hint">*No-RT control: make it from a pooled RNA or your lowest sample, and use master mix without the reverse transcriptase (replace it with water).</div>` : ""}
+      ${k.note ? `<div class="hint">${k.note}</div>` : ""}
+      <div class="hint">The highlighted row is the lowest sample, which sets the RNA amount. Volumes are rounded to 0.01 µL.</div>`;
+  }
+  document.querySelectorAll("#p-cdna input, #p-cdna textarea").forEach(el => { if (el.id !== "r-cat") el.addEventListener("input", calcR); });
+  $("r-nrt").addEventListener("change", calcR);
+  $("r-kit").value = "0"; rKitChanged(false);
+
+  // ---- 6. qPCR ----
+  const GENE_COLORS = 6;
+  function calcQ() {
+    const out = $("q-result");
+    const genes = $("q-genes").value.split(/\n/).map(s => s.trim()).filter(Boolean);
+    const n = Math.floor(num("q-n")), rep = Math.floor(num("q-rep")), ntc = $("q-ntc").checked;
+    const extra = 1 + Math.max(0, num("q-extra") || 0) / 100;
+    const rxn = num("q-rxn"), x = Number($("q-mmx").value), ps = num("q-pstock"), pf = num("q-pfinal"), tmpl = num("q-tmpl");
+    if (!genes.length) { out.innerHTML = msg("info", "Enter at least one gene."); return; }
+    const need = { "number of samples": n, replicates: rep, "reaction volume": rxn, "primer stock": ps, "final primer concentration": pf, "cDNA volume": tmpl };
+    const missing = Object.keys(need).filter(k => !(need[k] > 0));
+    if (missing.length) { out.innerHTML = msg("info", "Enter a positive " + missing.join(", ") + "."); return; }
+    const mm = rxn / x, pr = pf * rxn / (ps * 1000), water = rxn - mm - 2 * pr - tmpl;
+    if (water < 0) { out.innerHTML = msg("err", `The recipe is ${ul(-water)} µL over the reaction volume. Use less cDNA, a more concentrated primer stock or a larger reaction.`); return; }
+    const perGene = n * rep + (ntc ? rep : 0), total = perGene * genes.length, nx = perGene * extra;
+    const plateWells = total <= 96 ? 96 : total <= 384 ? 384 : 0;
+    const comps = [["qPCR master mix (" + x + "X)", mm], ["Forward primer (" + fmt(ps) + " µM)", pr], ["Reverse primer (" + fmt(ps) + " µM)", pr], ["Nuclease-free water", water]];
+    const mixVol = rxn - tmpl;
+    let plate = "";
+    if (plateWells) {
+      const cols = plateWells === 96 ? 12 : 24, rowsN = plateWells / cols;
+      const wells = [];
+      const rowsPerGene = Math.ceil(perGene / cols), newRows = genes.length * rowsPerGene <= rowsN;
+      genes.forEach((g, gi) => {
+        if (newRows) while (wells.length % cols) wells.push(null);
+        for (let s = 1; s <= n; s++) for (let r = 0; r < rep; r++) wells.push({ gi, t: String(s) });
+        if (ntc) for (let r = 0; r < rep; r++) wells.push({ gi, t: "N" });
+      });
+      let cells = `<div class="h"></div>` + Array.from({ length: cols }, (_, c) => `<div class="h">${c + 1}</div>`).join("");
+      for (let r = 0; r < rowsN; r++) {
+        cells += `<div class="h">${String.fromCharCode(65 + r)}</div>`;
+        for (let c = 0; c < cols; c++) {
+          const w = wells[r * cols + c];
+          cells += w ? `<div class="w" style="background: var(--g${w.gi % GENE_COLORS + 1}); border-color: transparent; color: #fff" title="${esc(genes[w.gi])} ${w.t === "N" ? "NTC" : "sample " + w.t}">${w.t}</div>` : `<div class="w"></div>`;
+        }
+      }
+      plate = `<div class="eyebrow" style="margin-top:6px">Suggested ${plateWells}-well layout</div>
+        <div class="legend">${genes.map((g, i) => `<span><i style="background: var(--g${i % GENE_COLORS + 1})"></i>${esc(g)}</span>`).join("")}<span>Numbers are samples, N is NTC</span></div>
+        <div class="tbl"><div class="plate" style="grid-template-columns: 1.2em repeat(${cols}, minmax(${cols === 24 ? 14 : 20}px, 1fr)); min-width: ${cols === 24 ? 420 : 300}px">${cells}</div></div>`;
+    }
+    out.innerHTML = `
+      ${plateWells ? "" : msg("err", `${total} wells is more than one 384-well plate. Split the run across plates.`)}
+      <div class="pair">
+        <div class="result"><div class="eyebrow">Wells</div><div class="big">${total}<small>${plateWells ? "of " + plateWells : ""}</small></div></div>
+        <div class="result"><div class="eyebrow">Mix per gene</div><div class="big">${ul(mixVol * nx)}<small>µL</small></div></div>
+      </div>
+      <div class="work">${genes.length} gene${genes.length > 1 ? "s" : ""} × (${n} samples × ${rep} replicates${ntc ? ` + ${rep} NTC` : ""}) = ${total} wells</div>
+      <div class="tbl"><table>
+        <thead><tr><th>Mix for each gene (µL)</th><th class="num">1 well</th><th class="num">× ${fmt(nx)}</th></tr></thead><tbody>
+        ${comps.map(c => `<tr><td>${c[0]}</td><td class="num">${ul(c[1])}</td><td class="num">${ul(c[1] * nx)}</td></tr>`).join("")}
+        <tr class="total"><td>Mix total</td><td class="num">${ul(mixVol)}</td><td class="num">${ul(mixVol * nx)}</td></tr>
+        </tbody></table></div>
+      <ol class="steps">
+        <li>Make one mix per gene (${genes.map(esc).join(", ")}) with that gene's primers, using the table. Mix and spin down.</li>
+        <li>Add ${ul(mixVol)} µL of mix to each well.</li>
+        <li>Add ${ul(tmpl)} µL cDNA to each sample well${ntc ? " and " + ul(tmpl) + " µL water to each NTC well" : ""}.</li>
+        <li>Seal, spin the plate briefly and run. A typical SYBR program is 95 °C 2 min, then 40 cycles of 95 °C 15 s and 60 °C 1 min, then a melt curve. Use your master mix's program.</li>
+      </ol>
+      ${plate}`;
+  }
+  document.querySelectorAll("#p-qpcr input, #p-qpcr textarea, #p-qpcr select").forEach(el => el.addEventListener(el.type === "checkbox" ? "change" : "input", calcQ));
+  calcQ();
+
   // ---- tabs ----
-  const TABS = ["molarity", "dilution", "convert", "cells"];
+  const TABS = ["molarity", "dilution", "convert", "cells", "cdna", "qpcr"];
   function show(pick) {
     const h = typeof pick === "string" ? pick : location.hash.slice(1);
     const t = TABS.includes(h) ? h : "molarity";
@@ -788,7 +1128,7 @@ input,select{font-size:16px}
 </script>
 
 <div style="max-width:1040px;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:var(--muted);font-size:0.82rem">
-  <span>App version 2026-11-26 (4)</span>
+  <span>App version 2026-11-26 (5)</span>
   <button type="button" class="btn" id="app-update" style="background:transparent;color:var(--accent)">Check for updates</button>
 </div>
 <script>

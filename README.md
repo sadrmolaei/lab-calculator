@@ -1,6 +1,6 @@
 # Bench Solution Calculator
 
-Lab calculator for preparing solutions and seeding cells: mass from molarity, C1V1 = C2V2 dilutions, concentration unit conversions, and cell seeding for 96-well plates through T225 flasks.
+Lab calculator for the bench: mass from molarity, C1V1 = C2V2 dilutions, concentration unit conversions, cell seeding, cDNA synthesis setup (kit presets) and qPCR plate setup.
 
 ## Install on iPhone
 1. Open the GitHub Pages link in **Safari**.
