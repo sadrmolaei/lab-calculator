@@ -128,6 +128,10 @@ details.helper[open] summary { margin-bottom: 10px; }
 .kv div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 .kv dt, .kv dd { margin: 0; }
 .kv dd { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.quad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 460px) { .quad { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.count-out { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.count-out strong { font-family: var(--f-mono); font-size: 1.25rem; font-weight: 500; }
 .msg.warn { background: var(--warn-soft); color: var(--warn); }
 .example { font-size: 0.82rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .seg button, .tabs a { transition: background-color .15s, color .15s, border-color .15s; } }
@@ -291,6 +295,26 @@ input,select{font-size:16px}
         <div class="formula">suspension to take = cells needed ÷ cell concentration</div>
       </div>
       <div class="fields">
+        <div class="eyebrow">Step 1 · Count your cells</div>
+        <div class="seg" role="radiogroup" id="k-count">
+          <button type="button" role="radio" data-count="hemo" aria-checked="true">Hemocytometer count</button>
+          <button type="button" role="radio" data-count="direct" aria-checked="false">I know cells/mL</button>
+        </div>
+        <div id="k-hemo-box" class="fields">
+          <span class="hint">Count the live (unstained) cells in each of the four large corner squares.</span>
+          <div class="quad">
+            <div class="field"><label for="k-q1">Square 1</label><div class="ctl"><input id="k-q1" inputmode="numeric" value="58"></div></div>
+            <div class="field"><label for="k-q2">Square 2</label><div class="ctl"><input id="k-q2" inputmode="numeric" value="62"></div></div>
+            <div class="field"><label for="k-q3">Square 3</label><div class="ctl"><input id="k-q3" inputmode="numeric" value="55"></div></div>
+            <div class="field"><label for="k-q4">Square 4</label><div class="ctl"><input id="k-q4" inputmode="numeric" value="65"></div></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="k-df">Dilution factor</label><div class="ctl"><input id="k-df" inputmode="decimal" value="2"></div><span class="hint">2 for a 1:1 mix with trypan blue.</span></div>
+            <div class="field"><label for="k-dead">Dead (blue) cells, all 4 squares</label><div class="ctl"><input id="k-dead" inputmode="numeric" value="12"></div><span class="hint">Optional. Used for viability.</span></div>
+          </div>
+          <div id="k-hemo-out"></div>
+        </div>
+        <div id="k-direct" hidden>
         <div class="field">
           <label for="k-conc">Live cell concentration</label>
           <div class="ctl"><input id="k-conc" inputmode="decimal" value="1.2"><select id="k-conc-u" style="width:10rem">
@@ -298,17 +322,8 @@ input,select{font-size:16px}
           </select></div>
           <span class="hint">Use the live (viable) count from your cell counter or hemocytometer.</span>
         </div>
-        <details class="helper" id="k-hemo">
-          <summary>Calculate it from a hemocytometer count</summary>
-          <div class="fields">
-            <div class="row2">
-              <div class="field"><label for="k-sq">Average live cells per large square</label><div class="ctl"><input id="k-sq" inputmode="decimal" value="60"></div></div>
-              <div class="field"><label for="k-df">Dilution factor</label><div class="ctl"><input id="k-df" inputmode="decimal" value="2"></div><span class="hint">2 for a 1:1 mix with trypan blue.</span></div>
-            </div>
-            <div class="hint" id="k-hemo-out"></div>
-            <button type="button" class="btn" id="k-hemo-use">Use this count</button>
-          </div>
-        </details>
+        </div>
+        <div class="eyebrow" style="margin-top:8px">Step 2 · Seed your plates</div>
         <div class="field">
           <label for="k-avail">Volume of cell suspension you have (mL)</label>
           <div class="ctl"><input id="k-avail" inputmode="decimal" value="5"></div>
@@ -678,25 +693,38 @@ input,select{font-size:16px}
     if (seed > 0) $("k-seed").value = plain(kState.mode === "cm2" ? seed / area : seed * area);
     kLabels(); calcK();
   }));
+  const kCount = { mode: "hemo" };
   function hemo() {
-    const sq = num("k-sq"), df = num("k-df");
-    const c = sq * df * 1e4;
-    $("k-hemo-out").textContent = c > 0 ? `${fmt(sq)} × ${fmt(df)} × 10,000 = ${cells(c)} cells/mL` : "Enter the average count and dilution factor.";
+    const q = [1, 2, 3, 4].map(i => num("k-q" + i)).filter(x => x >= 0);
+    const df = num("k-df"), dead = num("k-dead"), box = $("k-hemo-out");
+    if (!q.length || !(df > 0)) { box.innerHTML = msg("info", "Enter your square counts and the dilution factor."); return NaN; }
+    const live = q.reduce((a, b) => a + b, 0), avg = live / q.length, c = avg * df * 1e4;
+    const via = dead >= 0 && live + dead > 0 ? `<span class="hint">Viability ${fmt(100 * live / (live + dead))}% (${fmt(live)} live, ${fmt(dead)} dead)</span>` : "";
+    const range = avg < 20 || avg > 200 ? msg("warn", "For a reliable count, aim for 20 to 200 cells per square. Adjust the dilution and count again.") : "";
+    box.innerHTML = `<div class="count-out">
+        <span class="eyebrow">Live cells</span>
+        <strong>${cells(c)} cells/mL</strong>
+        <span class="hint">Average ${fmt(avg)} per square${q.length < 4 ? ` (${q.length} squares)` : ""} × ${fmt(df)} × 10,000</span>
+        ${via}
+      </div>${range}`;
     return c;
   }
-  $("k-hemo-use").addEventListener("click", () => {
-    const c = hemo(); if (!(c > 0)) return;
-    $("k-conc-u").value = "1e6"; $("k-conc").value = plain(c / 1e6); calcK();
-  });
-  ["k-sq", "k-df"].forEach(id => $(id).addEventListener("input", hemo));
+  document.querySelectorAll("#k-count button").forEach(b => b.addEventListener("click", () => {
+    kCount.mode = b.dataset.count;
+    document.querySelectorAll("#k-count button").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+    $("k-hemo-box").hidden = kCount.mode !== "hemo";
+    $("k-direct").hidden = kCount.mode === "hemo";
+    if (kCount.mode === "direct") { const c = hemo(); if (c > 0) { $("k-conc-u").value = "1e6"; $("k-conc").value = plain(c / 1e6); } }
+    calcK();
+  }));
 
   function calcK() {
     const v = vessel(), [one, many] = UNIT_NAME[v[1]];
-    const conc = num("k-conc") * Number($("k-conc-u").value);
+    const conc = kCount.mode === "hemo" ? hemo() : num("k-conc") * Number($("k-conc-u").value);
     const n = num("k-n"), seed = num("k-seed"), per = num("k-vol"), over = num("k-over");
     const avail = num("k-avail");
     const out = $("k-result");
-    const need = { "cell concentration": conc, ["number of " + many]: n, "seeding density": seed, ["medium per " + one]: per };
+    const need = { [kCount.mode === "hemo" ? "hemocytometer count" : "cell concentration"]: conc, ["number of " + many]: n, "seeding density": seed, ["medium per " + one]: per };
     const missing = Object.keys(need).filter(k => !(need[k] > 0));
     if (missing.length) { out.innerHTML = msg("info", "Enter a positive " + missing.join(", ") + " to calculate."); return; }
     const extra = 1 + (over >= 0 ? over : 0) / 100;
@@ -734,8 +762,8 @@ input,select{font-size:16px}
         ${avail > 0 ? `<div><dt>Cells you have</dt><dd>${cells(conc * avail)}</dd></div>` : ""}
       </dl>`;
   }
-  document.querySelectorAll("#p-cells input, #k-conc-u").forEach(el => { if (!["k-sq","k-df"].includes(el.id)) el.addEventListener("input", calcK); });
-  kLabels(); hemo(); calcK();
+  document.querySelectorAll("#p-cells input, #k-conc-u").forEach(el => el.addEventListener("input", calcK));
+  kLabels(); calcK();
 
   // ---- tabs ----
   const TABS = ["molarity", "dilution", "convert", "cells"];
