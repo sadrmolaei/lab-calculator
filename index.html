@@ -787,8 +787,33 @@ input,select{font-size:16px}
 })();
 </script>
 
+<div style="max-width:1040px;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:var(--muted);font-size:0.82rem">
+  <span>App version 2026-11-26 (4)</span>
+  <button type="button" class="btn" id="app-update" style="background:transparent;color:var(--accent)">Check for updates</button>
+</div>
 <script>
-if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
+(function () {
+  const btn = document.getElementById("app-update");
+  async function hardRefresh() {
+    btn.textContent = "Updating…";
+    try {
+      if ("serviceWorker" in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); }
+      if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+    } catch (_) {}
+    location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+  }
+  btn.addEventListener("click", hardRefresh);
+  if (!("serviceWorker" in navigator)) return;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {});
+  });
+})();
 </script>
 </body>
 </html>
