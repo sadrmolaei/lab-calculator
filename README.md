@@ -1,6 +1,6 @@
 # Bench Solution Calculator
 
-Lab calculator for preparing solutions: mass from molarity, C1V1 = C2V2 dilutions, and conversions between molar, mg/mL, % w/v and ppm.
+Lab calculator for preparing solutions and seeding cells: mass from molarity, C1V1 = C2V2 dilutions, concentration unit conversions, and cell seeding for 96-well plates through T225 flasks.
 
 ## Install on iPhone
 1. Open the GitHub Pages link in **Safari**.

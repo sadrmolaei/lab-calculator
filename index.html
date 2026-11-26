@@ -4,7 +4,7 @@
 <title>Bench Solution Calculator</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Lab calculator for preparing solutions: molarity, dilutions and unit conversions.">
+<meta name="description" content="Lab calculator for preparing solutions and seeding cells: molarity, dilutions, unit conversions and cell seeding.">
 <meta name="theme-color" content="#0a6c87">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -65,7 +65,7 @@ h1 { font-family: var(--f-display); font-size: clamp(1.6rem, 3.4vw, 2.1rem); fon
 .tabs a { font-family: var(--f-display); font-weight: 600; text-decoration: none; color: var(--muted); padding: 8px 14px; border-radius: 7px; font-size: 0.95rem; }
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
-@media (max-width: 560px) { .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .tabs a { text-align: center; padding: 8px 6px; font-size: 0.85rem; line-height: 1.25; display: flex; align-items: center; justify-content: center; } }
+@media (max-width: 560px) { .tabs { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .tabs a { text-align: center; padding: 8px 6px; font-size: 0.85rem; line-height: 1.25; display: flex; align-items: center; justify-content: center; } }
 .tabs a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .panel { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 20px; align-items: start; }
@@ -118,6 +118,17 @@ td.na { color: var(--muted); font-family: var(--f-body); font-size: 0.85rem; }
 .notes { display: grid; gap: 8px; font-size: 0.88rem; color: var(--muted); }
 .notes p { margin: 0; }
 .chip { display: inline-block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: var(--warn-soft); color: var(--warn); border-radius: 4px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
+details.helper { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; }
+details.helper summary { cursor: pointer; font-weight: 500; font-size: 0.9rem; color: var(--accent); }
+details.helper[open] summary { margin-bottom: 10px; }
+.btn { font: inherit; font-size: 0.88rem; font-weight: 600; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 8px 14px; cursor: pointer; justify-self: start; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pair .big { font-size: clamp(1.5rem, 3.6vw, 2rem); }
+.kv { display: grid; gap: 0; }
+.kv div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.kv dt, .kv dd { margin: 0; }
+.kv dd { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.msg.warn { background: var(--warn-soft); color: var(--warn); }
 .example { font-size: 0.82rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .seg button, .tabs a { transition: background-color .15s, color .15s, border-color .15s; } }
 </style>
@@ -139,6 +150,7 @@ input,select{font-size:16px}
       <a href="#molarity" data-tab="molarity">Mass from molarity</a>
       <a href="#dilution" data-tab="dilution">Dilution</a>
       <a href="#convert" data-tab="convert">Unit converter</a>
+      <a href="#cells" data-tab="cells">Cell seeding</a>
     </nav>
   </header>
 
@@ -271,11 +283,82 @@ input,select{font-size:16px}
     </div>
   </section>
 
+  <!-- CELL SEEDING -->
+  <section class="panel" id="p-cells" hidden>
+    <div class="card">
+      <div>
+        <h2>Seed cells into plates, dishes or flasks</h2>
+        <div class="formula">suspension to take = cells needed ÷ cell concentration</div>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label for="k-conc">Live cell concentration</label>
+          <div class="ctl"><input id="k-conc" inputmode="decimal" value="1.2"><select id="k-conc-u" style="width:10rem">
+            <option value="1">cells/mL</option><option value="1e4">× 10⁴ cells/mL</option><option value="1e5">× 10⁵ cells/mL</option><option value="1e6" selected>× 10⁶ cells/mL</option>
+          </select></div>
+          <span class="hint">Use the live (viable) count from your cell counter or hemocytometer.</span>
+        </div>
+        <details class="helper" id="k-hemo">
+          <summary>Calculate it from a hemocytometer count</summary>
+          <div class="fields">
+            <div class="row2">
+              <div class="field"><label for="k-sq">Average live cells per large square</label><div class="ctl"><input id="k-sq" inputmode="decimal" value="60"></div></div>
+              <div class="field"><label for="k-df">Dilution factor</label><div class="ctl"><input id="k-df" inputmode="decimal" value="2"></div><span class="hint">2 for a 1:1 mix with trypan blue.</span></div>
+            </div>
+            <div class="hint" id="k-hemo-out"></div>
+            <button type="button" class="btn" id="k-hemo-use">Use this count</button>
+          </div>
+        </details>
+        <div class="field">
+          <label for="k-avail">Volume of cell suspension you have (mL)</label>
+          <div class="ctl"><input id="k-avail" inputmode="decimal" value="5"></div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="k-vessel">Plate, dish or flask</label>
+            <select id="k-vessel"></select>
+          </div>
+          <div class="field">
+            <label for="k-n" id="k-n-label">Number of wells</label>
+            <div class="ctl"><input id="k-n" inputmode="numeric" value="96"></div>
+          </div>
+        </div>
+        <div class="solve"><span class="eyebrow">Seeding density as</span>
+          <div class="seg" role="radiogroup" id="k-mode">
+            <button type="button" role="radio" data-mode="per" aria-checked="true">Cells per well</button>
+            <button type="button" role="radio" data-mode="cm2" aria-checked="false">Cells per cm²</button>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="k-seed" id="k-seed-label">Cells per well</label>
+            <div class="ctl"><input id="k-seed" inputmode="decimal" value="10000"></div>
+            <span class="hint" id="k-seed-hint"></span>
+          </div>
+          <div class="field">
+            <label for="k-vol" id="k-vol-label">Medium per well (mL)</label>
+            <div class="ctl"><input id="k-vol" inputmode="decimal" value="0.1"></div>
+            <span class="hint" id="k-vol-hint"></span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="k-over">Extra for pipetting loss (%)</label>
+          <div class="ctl"><input id="k-over" inputmode="decimal" value="10"></div>
+        </div>
+      </div>
+      <p class="example">Example values are filled in. Plate defaults are typical values; adjust them for your cell line.</p>
+    </div>
+    <div class="card" aria-live="polite">
+      <div id="k-result"></div>
+    </div>
+  </section>
+
   <div class="card notes">
     <div class="eyebrow">Assumptions</div>
     <p><span class="chip">Assumption</span>ppm and ppb are treated as mg/L and µg/L. That holds for dilute water-based solutions with a density near 1 g/mL. It does not hold for concentrated acids, organic solvents or dense salt solutions.</p>
     <p><span class="chip">Assumption</span>% w/v means grams of solute per 100 mL of final solution. % w/w and % v/v are not covered yet.</p>
     <p><span class="chip">Assumption</span>Dilutions assume you bring the stock up to the final volume, so diluent = V₂ − V₁.</p>
+    <p><span class="chip">Assumption</span>Plate, dish and flask areas, medium volumes and starting seeding numbers are typical values for adherent lines such as HeLa. Check your vessel maker's sheet and your own protocol.</p>
     <p>Reagent molecular weights are standard formula weights. Always check the label on your lot, especially for hydrates and salts.</p>
   </div>
 </div>
@@ -396,7 +479,7 @@ input,select{font-size:16px}
     });
     (p === "m" ? calcM : calcD)();
   }
-  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".seg[data-panel] button").forEach(b => b.addEventListener("click", () => {
     const p = b.parentElement.dataset.panel;
     if (state[p].solve === b.dataset.solve) return;
     // keep the previously calculated value as an input
@@ -544,8 +627,118 @@ input,select{font-size:16px}
   document.querySelectorAll("#p-convert input, #p-convert select:not([data-target])").forEach(el => el.addEventListener("input", calcC));
   ["m-mw", "c-mw"].forEach(id => $(id).addEventListener("input", () => { $(id[0] + "-reagent").value = ""; }));
 
+  // ---- 4. cell seeding ----
+  // [name, kind, wells per unit, growth area cm², typical cells seeded per well, medium mL per well]
+  const VESSELS = [
+    ["96-well plate", "well", 96, 0.32, 1e4, 0.1],
+    ["48-well plate", "well", 48, 0.95, 3e4, 0.3],
+    ["24-well plate", "well", 24, 1.9, 5e4, 0.5],
+    ["12-well plate", "well", 12, 3.5, 1e5, 1],
+    ["6-well plate", "well", 6, 9.5, 3e5, 2],
+    ["35 mm dish", "dish", 1, 8, 3e5, 2],
+    ["60 mm dish", "dish", 1, 21, 8e5, 4],
+    ["100 mm dish", "dish", 1, 55, 2.2e6, 10],
+    ["T25 flask", "flask", 1, 25, 7e5, 5],
+    ["T75 flask", "flask", 1, 75, 2.1e6, 12],
+    ["T175 flask", "flask", 1, 175, 4.9e6, 30],
+    ["T225 flask", "flask", 1, 225, 6.3e6, 45]
+  ];
+  const UNIT_NAME = { well: ["well", "wells"], dish: ["dish", "dishes"], flask: ["flask", "flasks"] };
+  const kState = { mode: "per" };
+  const vessel = () => VESSELS[$("k-vessel").value];
+  $("k-vessel").innerHTML = VESSELS.map((v, i) => `<option value="${i}">${v[0]} · ${v[3]} cm²</option>`).join("");
+  const cells = x => {
+    if (!isFinite(x)) return "—";
+    const a = Math.abs(x);
+    if (a >= 1e5) { const [m, e] = x.toExponential(2).split("e"); return trimZeros(m) + " × 10" + String(Number(e)).split("").map(c => SUP[c] || c).join(""); }
+    return Math.round(x).toLocaleString("en-US");
+  };
+  const vol = mL => { const [u, k] = bestUnit(mL / 1000, UNITS.vol); return fmt(mL / 1000 / k) + " " + u; };
+  function kLabels() {
+    const v = vessel(), [one] = UNIT_NAME[v[1]];
+    $("k-n-label").textContent = "Number of " + UNIT_NAME[v[1]][1];
+    $("k-seed-label").textContent = kState.mode === "per" ? "Cells per " + one : "Cells per cm²";
+    $("k-vol-label").textContent = "Medium per " + one + " (mL)";
+    $("k-seed-hint").textContent = kState.mode === "per" ? `Typical start: ${cells(v[4])} per ${one}` : `Typical start: ${cells(v[4] / v[3])} per cm²`;
+    $("k-vol-hint").textContent = `Growth area ${v[3]} cm² per ${one}`;
+    document.querySelectorAll("#k-mode button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.mode === kState.mode)));
+  }
+  function kVesselDefaults() {
+    const v = vessel();
+    $("k-n").value = v[2];
+    $("k-seed").value = kState.mode === "per" ? v[4] : Math.round(v[4] / v[3]);
+    $("k-vol").value = v[5];
+    kLabels(); calcK();
+  }
+  $("k-vessel").addEventListener("change", kVesselDefaults);
+  document.querySelectorAll("#k-mode button").forEach(b => b.addEventListener("click", () => {
+    if (kState.mode === b.dataset.mode) return;
+    const area = vessel()[3], seed = num("k-seed");
+    kState.mode = b.dataset.mode;
+    if (seed > 0) $("k-seed").value = plain(kState.mode === "cm2" ? seed / area : seed * area);
+    kLabels(); calcK();
+  }));
+  function hemo() {
+    const sq = num("k-sq"), df = num("k-df");
+    const c = sq * df * 1e4;
+    $("k-hemo-out").textContent = c > 0 ? `${fmt(sq)} × ${fmt(df)} × 10,000 = ${cells(c)} cells/mL` : "Enter the average count and dilution factor.";
+    return c;
+  }
+  $("k-hemo-use").addEventListener("click", () => {
+    const c = hemo(); if (!(c > 0)) return;
+    $("k-conc-u").value = "1e6"; $("k-conc").value = plain(c / 1e6); calcK();
+  });
+  ["k-sq", "k-df"].forEach(id => $(id).addEventListener("input", hemo));
+
+  function calcK() {
+    const v = vessel(), [one, many] = UNIT_NAME[v[1]];
+    const conc = num("k-conc") * Number($("k-conc-u").value);
+    const n = num("k-n"), seed = num("k-seed"), per = num("k-vol"), over = num("k-over");
+    const avail = num("k-avail");
+    const out = $("k-result");
+    const need = { "cell concentration": conc, ["number of " + many]: n, "seeding density": seed, ["medium per " + one]: per };
+    const missing = Object.keys(need).filter(k => !(need[k] > 0));
+    if (missing.length) { out.innerHTML = msg("info", "Enter a positive " + missing.join(", ") + " to calculate."); return; }
+    const extra = 1 + (over >= 0 ? over : 0) / 100;
+    const perUnit = kState.mode === "per" ? seed : seed * v[3];
+    const totalCells = perUnit * n * extra;
+    const totalML = per * n * extra;
+    const suspML = totalCells / conc;
+    const mediumML = totalML - suspML;
+    const finalConc = perUnit / per;
+    const plural = n === 1 ? one : many;
+    let alerts = "";
+    if (avail > 0 && suspML > avail) alerts += msg("err", `You need ${vol(suspML)} of suspension but only have ${vol(avail)}. That is ${cells(totalCells)} cells against ${cells(conc * avail)} available. Seed fewer ${many}, lower the density, or expand the culture first.`);
+    if (mediumML < 0) {
+      const spin = totalCells / totalML;
+      out.innerHTML = alerts + msg("err", `Your cells are too dilute. The seeding mix needs ${cells(finalConc)} cells/mL but your suspension has ${cells(conc)} cells/mL. Spin the cells down and resuspend them in less medium, to at least ${cells(spin)} cells/mL, then recount.`);
+      return;
+    }
+    if (suspML < 0.005) alerts += msg("warn", `${vol(suspML)} is too small to pipette accurately. Dilute the suspension 1:10 in medium first and enter the new concentration.`);
+    out.innerHTML = `
+      ${alerts}
+      <div class="pair">
+        <div class="result"><div class="eyebrow">Cell suspension</div><div class="big">${vol(suspML)}</div></div>
+        <div class="result"><div class="eyebrow">Fresh medium</div><div class="big">${vol(mediumML)}</div></div>
+      </div>
+      <ol class="steps">
+        <li>Mix ${vol(suspML)} of cell suspension with ${vol(mediumML)} of medium (${vol(totalML)} total).</li>
+        <li>Mix gently so the cells stay evenly suspended.</li>
+        <li>${n === 1 ? `Add ${vol(per)} to the ${one}.` : `Add ${vol(per)} to each of ${fmt(n)} ${plural}.`}</li>
+      </ol>
+      <dl class="kv">
+        <div><dt>Cells per ${one}</dt><dd>${cells(perUnit)}</dd></div>
+        <div><dt>Cells per cm²</dt><dd>${cells(perUnit / v[3])}</dd></div>
+        <div><dt>Seeding mix concentration</dt><dd>${cells(finalConc)} cells/mL</dd></div>
+        <div><dt>Cells needed (with ${fmt(over >= 0 ? over : 0)}% extra)</dt><dd>${cells(totalCells)}</dd></div>
+        ${avail > 0 ? `<div><dt>Cells you have</dt><dd>${cells(conc * avail)}</dd></div>` : ""}
+      </dl>`;
+  }
+  document.querySelectorAll("#p-cells input, #k-conc-u").forEach(el => { if (!["k-sq","k-df"].includes(el.id)) el.addEventListener("input", calcK); });
+  kLabels(); hemo(); calcK();
+
   // ---- tabs ----
-  const TABS = ["molarity", "dilution", "convert"];
+  const TABS = ["molarity", "dilution", "convert", "cells"];
   function show(pick) {
     const h = typeof pick === "string" ? pick : location.hash.slice(1);
     const t = TABS.includes(h) ? h : "molarity";
