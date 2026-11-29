@@ -1,7 +1,7 @@
 // Offline support. App files: always ask the server first (bypassing the
 // browser's HTTP cache) and fall back to the cache only when offline.
 // Fonts: cached the first time they load.
-const CACHE = "bench-calc-v6";
+const CACHE = "bench-calc-v7";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))));

@@ -4,7 +4,7 @@
 <title>Bench Solution Calculator</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Lab calculator for preparing solutions and seeding cells: molarity, dilutions, unit conversions and cell seeding.">
+<meta name="description" content="Lab calculator for preparing solutions and seeding cells: molarity, dilutions, unit conversions, cell seeding, cDNA, qPCR, media and transfection.">
 <meta name="theme-color" content="#0a6c87">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -153,6 +153,8 @@ textarea { font: inherit; font-family: var(--f-mono); font-size: 0.9rem; color: 
 .u { text-transform: none; letter-spacing: 0; }
 .msg.warn { background: var(--warn-soft); color: var(--warn); }
 .example { font-size: 0.82rem; color: var(--muted); }
+#e-rows .comp { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+#e-result .tbl td:first-child { white-space: normal; }
 @media (prefers-reduced-motion: no-preference) { .seg button, .tabs a { transition: background-color .15s, color .15s, border-color .15s; } }
 </style>
 <style>
@@ -176,6 +178,7 @@ input,select{font-size:16px}
       <a href="#cells" data-tab="cells">Cell seeding</a>
       <a href="#cdna" data-tab="cdna">cDNA synthesis</a>
       <a href="#qpcr" data-tab="qpcr">qPCR setup</a>
+      <a href="#media" data-tab="media">Media &amp; transfection</a>
     </nav>
   </header>
 
@@ -498,6 +501,31 @@ IL6</textarea>
     </div>
   </section>
 
+  <!-- MEDIA & TRANSFECTION -->
+  <section class="panel" id="p-media" hidden>
+    <div class="card">
+      <div>
+        <h2>Media and transfection mixes</h2>
+        <div class="formula" id="e-formula">amount to add = amount per mL × volume to make</div>
+      </div>
+      <div class="fields">
+        <div class="eyebrow">Step 1 · What are you making?</div>
+        <div class="seg" role="radiogroup" id="e-kind"></div>
+        <div class="field">
+          <label for="e-n" id="e-n-label">Volume to make (mL)</label>
+          <div class="ctl"><input id="e-n" inputmode="decimal" value="4"></div>
+        </div>
+        <div class="eyebrow" style="margin-top:8px">Step 2 · Recipe <span class="u" id="e-per">(µL per mL)</span></div>
+        <span class="hint">These are the amounts from your Media sheet. You can change any of them for this run, or use a blank row to add a component.</span>
+        <div id="e-rows" class="fields"></div>
+        <button type="button" class="btn" id="e-reset" style="background:transparent;color:var(--accent)">Reset to the sheet recipe</button>
+      </div>
+    </div>
+    <div class="card" aria-live="polite">
+      <div id="e-result"></div>
+    </div>
+  </section>
+
   <div class="card notes">
     <div class="eyebrow">Assumptions</div>
     <p><span class="chip">Assumption</span>ppm and ppb are treated as mg/L and µg/L. That holds for dilute water-based solutions with a density near 1 g/mL. It does not hold for concentrated acids, organic solvents or dense salt solutions.</p>
@@ -505,6 +533,7 @@ IL6</textarea>
     <p><span class="chip">Assumption</span>Dilutions assume you bring the stock up to the final volume, so diluent = V₂ − V₁.</p>
     <p><span class="chip">Assumption</span>Plate, dish and flask areas, medium volumes and starting seeding numbers are typical values for adherent lines such as HeLa. Check your vessel maker's sheet and your own protocol.</p>
     <p><span class="chip">Assumption</span>Kit recipes, catalog numbers, RNA limits and run programs are built in from the makers' standard protocols as I know them. Check them against your kit's manual before your first run.</p>
+    <p><span class="chip">Assumption</span>Media and transfection recipes come from your Media spreadsheet. The sheet gives no unit for the DNA rows, so they are shown in µL like the other rows. The transfection recipe is per well, and the mixing steps are the usual Lipofectamine 3000 order. Check your plasmid volumes and your protocol.</p>
     <p>Reagent molecular weights are standard formula weights. Always check the label on your lot, especially for hydrates and salts.</p>
   </div>
 </div>
@@ -1106,8 +1135,95 @@ IL6</textarea>
   document.querySelectorAll("#p-qpcr input, #p-qpcr textarea, #p-qpcr select").forEach(el => el.addEventListener(el.type === "checkbox" ? "change" : "input", calcQ));
   calcQ();
 
+
+  // ---- 7. Media & transfection (from the Media spreadsheet: amount × B1) ----
+  const MEDIA = {
+    thaw: { name: "Thawing medium", rows: [["D-MEM with GlutaMAX™-I (high glucose)", 900], ["FBS, dialyzed", 100], ["MEM Non-Essential AA", 10], ["HEPES", 25], ["Pen-Strep", 10]] },
+    growth: { name: "Growth medium", rows: [["D-MEM with GlutaMAX™-I (high glucose)", 900], ["FBS, dialyzed", 100], ["MEM Non-Essential AA", 10], ["HEPES", 25], ["Pen-Strep", 10], ["Hygromycin B", 4], ["Blasticidin", 1]] },
+    transf: { name: "Transfection medium", rows: [["D-MEM with GlutaMAX™-I (high glucose)", 900], ["FBS, dialyzed", 100], ["MEM Non-Essential AA", 10], ["HEPES", 25]] },
+    select: { name: "Selection medium", rows: [["D-MEM with GlutaMAX™-I (high glucose)", 900], ["FBS, dialyzed", 100], ["MEM Non-Essential AA", 10], ["HEPES", 25], ["Pen-Strep", 10], ["Blasticidin", 1], ["Geneticin (G418)", 100]] },
+    freeze: { name: "Freezing medium", rows: [["Basal DMEM (no antibiotics)", 800], ["FBS, dialyzed", 100], ["DMSO", 100]] },
+    lipo: { name: "Lipofectamine tubes", wells: true, rows: [["Tube A · Opti-MEM", 125], ["Tube A · Lipofectamine (red)", 3.75], ["Tube B · Opti-MEM", 125], ["Tube B · Plasmid DNA (F22)", 1.5], ["Tube B · P3000 reagent (yellow)", 5], ["Tube B · R4 int", 11]] }
+  };
+  const EXTRA_ROWS = 2;
+  let eKind = "thaw";
+  const eLast = { media: "4", wells: "4" };
+  const kindBox = $("e-kind");
+  kindBox.innerHTML = Object.keys(MEDIA).map(k => `<button type="button" role="radio" data-kind="${k}" aria-checked="${k === eKind}">${esc(MEDIA[k].name)}</button>`).join("");
+  function eLoad() {
+    const m = MEDIA[eKind];
+    const rows = m.rows.concat(Array.from({ length: EXTRA_ROWS }, () => ["", ""]));
+    $("e-rows").innerHTML = `<div class="comp"><span class="hint">Component</span><span class="hint">${m.wells ? "µL per well" : "µL per mL"}</span></div>` +
+      rows.map((r, i) => `<div class="comp"><input id="e-nm${i}" type="text" value="${esc(String(r[0]))}" aria-label="Component ${i + 1}" style="font-family: var(--f-body)"><input id="e-v${i}" inputmode="decimal" value="${r[1]}" aria-label="Component ${i + 1} µL"></div>`).join("");
+    $("e-rows").dataset.count = rows.length;
+    $("e-rows").querySelectorAll("input").forEach(el => el.addEventListener("input", calcE));
+    calcE();
+  }
+  function eSetKind(k) {
+    const wasWells = !!MEDIA[eKind].wells;
+    eLast[wasWells ? "wells" : "media"] = $("e-n").value;
+    eKind = k;
+    const m = MEDIA[k];
+    kindBox.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.kind === k)));
+    $("e-n-label").textContent = m.wells ? "Number of wells to transfect" : "Volume to make (mL)";
+    $("e-n").value = eLast[m.wells ? "wells" : "media"];
+    $("e-per").textContent = m.wells ? "(µL per well)" : "(µL per mL)";
+    $("e-formula").textContent = m.wells ? "amount to add = amount per well × number of wells" : "amount to add = amount per mL × volume to make";
+    eLoad();
+  }
+  const uL_or_mL = x => x >= 1000 ? `${fmt(x / 1000)} mL` : `${ul(x)} µL`;
+  function calcE() {
+    const out = $("e-result"), m = MEDIA[eKind], n = num("e-n");
+    if (!(n > 0)) { out.innerHTML = msg("info", m.wells ? "Enter how many wells you are transfecting." : "Enter the volume of medium to make."); return; }
+    const count = Number($("e-rows").dataset.count || 0), rows = [];
+    for (let i = 0; i < count; i++) {
+      const name = $("e-nm" + i).value.trim(), v = num("e-v" + i);
+      if (!name && isNaN(v)) continue;
+      if (!(v >= 0)) { out.innerHTML = msg("err", `Enter a number of µL for ${name ? esc(name) : "row " + (i + 1)}.`); return; }
+      rows.push({ name: name || "Component " + (i + 1), v, tot: v * n });
+    }
+    if (!rows.length) { out.innerHTML = msg("info", "Add at least one component."); return; }
+    const sumPer = rows.reduce((a, r) => a + r.v, 0), sumTot = sumPer * n;
+    const per = m.wells ? "1 well" : "1 mL";
+    const head = `<div class="tbl"><table><thead><tr><th>Component</th><th class="num"><span class="u">µL</span> / ${m.wells ? "well" : "mL"}</th><th class="num">× ${fmt(n)}</th></tr></thead><tbody>`;
+    const line = r => `<tr><td>${esc(r.name)}</td><td class="num">${ul(r.v)}</td><td class="num">${uL_or_mL(r.tot)}</td></tr>`;
+    let body = "", steps = "";
+    if (m.wells) {
+      const groups = [["Tube A", rows.filter(r => /^tube a\b/i.test(r.name))], ["Tube B", rows.filter(r => /^tube b\b/i.test(r.name))], ["Other", rows.filter(r => !/^tube [ab]\b/i.test(r.name))]].filter(g => g[1].length);
+      body = groups.map(([g, rs]) => {
+        const s = rs.reduce((a, r) => a + r.v, 0);
+        return rs.map(r => line({ ...r, name: r.name.replace(/^tube [ab]\s*·\s*/i, "") })).join("").replace(/^/, `<tr><td colspan="3" class="eyebrow" style="padding-top:12px">${g}</td></tr>`) +
+          `<tr class="total"><td>${g} total</td><td class="num">${ul(s)}</td><td class="num">${uL_or_mL(s * n)}</td></tr>`;
+      }).join("");
+      steps = `<ol class="steps">
+        <li>Tube A: add Opti-MEM, then Lipofectamine. Mix gently.</li>
+        <li>Tube B: add Opti-MEM, then the plasmid DNA and P3000 reagent. Mix gently.</li>
+        <li>Add Tube B to Tube A (about 1:1), mix gently and incubate 10 to 15 minutes at room temperature.</li>
+        <li>Add ${ul(sumPer)} µL of the complex to each well, dropwise, and rock the plate gently.</li>
+      </ol>`;
+    } else {
+      body = rows.map(line).join("") + `<tr class="total"><td>Total</td><td class="num">${ul(sumPer)}</td><td class="num">${uL_or_mL(sumTot)}</td></tr>`;
+      steps = `<ol class="steps"><li>Work in the hood. Add the base medium first, then the supplements.</li><li>Mix by gently inverting, label the tube with the name and date, and warm to 37 °C before use.</li></ol>`;
+    }
+    const off = !m.wells && Math.abs(sumPer - 1000) > 0.005;
+    out.innerHTML = `
+      <div class="pair">
+        <div class="result"><div class="eyebrow">${m.wells ? "Wells" : "Volume"}</div><div class="big">${fmt(n)}<small>${m.wells ? "wells" : "mL"}</small></div></div>
+        <div class="result"><div class="eyebrow">Total mix</div><div class="big">${sumTot >= 1000 ? fmt(sumTot / 1000) : ul(sumTot)}<small>${sumTot >= 1000 ? "mL" : "µL"}</small></div></div>
+      </div>
+      <div class="work">each amount × ${fmt(n)} ${m.wells ? "wells" : "mL"} (${per} uses ${ul(sumPer)} µL)</div>
+      ${off ? msg("info", `As written, this recipe adds up to ${ul(sumPer)} µL for each mL, so you end up with ${uL_or_mL(sumTot)} rather than exactly ${fmt(n)} mL. That matches the spreadsheet.`) : ""}
+      ${head}${body}</tbody></table></div>
+      ${steps}
+      <div class="label-card"><span class="lname">${esc(m.name)}</span><span class="lrow"><span>${m.wells ? fmt(n) + " wells" : fmt(n) + " mL"}</span><span>${new Date().toLocaleDateString()}</span></span></div>`;
+  }
+  kindBox.querySelectorAll("button").forEach(b => b.addEventListener("click", () => eSetKind(b.dataset.kind)));
+  $("e-n").addEventListener("input", calcE);
+  $("e-reset").addEventListener("click", eLoad);
+  eSetKind("thaw");
+
   // ---- tabs ----
-  const TABS = ["molarity", "dilution", "convert", "cells", "cdna", "qpcr"];
+  const TABS = ["molarity", "dilution", "convert", "cells", "cdna", "qpcr", "media"];
   function show(pick) {
     const h = typeof pick === "string" ? pick : location.hash.slice(1);
     const t = TABS.includes(h) ? h : "molarity";
@@ -1129,7 +1245,7 @@ IL6</textarea>
 </script>
 
 <div style="max-width:1040px;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:var(--muted);font-size:0.82rem">
-  <span>App version 2026-11-26 (6)</span>
+  <span>App version 2026-11-29 (7)</span>
   <button type="button" class="btn" id="app-update" style="background:transparent;color:var(--accent)">Check for updates</button>
 </div>
 <script>
